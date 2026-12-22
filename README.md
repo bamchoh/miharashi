@@ -22,7 +22,7 @@ WPE WebKit 専用のキオスクブラウザです。組み込み機器（Raspbe
 
 ## 必要なもの
 
-- WPE WebKit **2.54 系**（WPEPlatform API を有効にしてビルドしたもの。pkg-config 名は `wpe-webkit-2.0` と `wpe-platform-2.0`）
+- WPE WebKit **2.54 系**（`patches/` の修正を当て、WPEPlatform API を有効にしてビルドしたもの。pkg-config 名は `wpe-webkit-2.0` と `wpe-platform-2.0`）
 - GLib 2.68 以降
 - libsoup 3.2 以降
 - Meson 0.63 以降、Ninja、C コンパイラ
@@ -117,6 +117,7 @@ token_file = "/etc/miharashi/admin.token"
 | ページの JavaScript が固まった | `response_timeout_sec` 待ってからプロセスを止め、開き直す |
 | miharashi 自身が落ちた、固まった | systemd が再起動する（固まったときは 30 秒後） |
 
+- 起動から 60 秒の間、まだ一度も表示できていないときは、2 秒ごとに再試行します。電源を入れた直後に、ネットワークや HMI の準備ができしだい表示するためです。
 - 復旧すると `url` の画面に戻り、入力中の内容は消えます。
 - 表示した後の通信（fetch や WebSocket など）が切れたことは検知しません。HMI 側で再接続してください。
 - `idle_timeout_sec` は URL が変わっているときだけ働きます。URL を変えずに画面を切り替える HMI では、HMI 側で戻してください。
@@ -179,6 +180,13 @@ sudo systemctl enable --now miharashi
 - tty1 の画面を使うため、Pi 本体でのログインはできなくなります。操作は SSH で行います。
 - デモ HMI を Pi の中で動かす場合は、`demo/server.py` と `demo/index.html` を `/opt/miharashi/demo/` に、`packaging/miharashi-demo.service` を `/etc/systemd/system/` に置き、`sudo systemctl enable --now miharashi-demo` を実行します。
 
+### 起動を速くする
+
+SD カードの Pi 4 で、電源投入から HMI の表示まで約 33 秒です（ファームウェア約 16 秒、OS 約 10 秒、miharashi 約 7 秒）。次の設定を含みます。
+
+- cloud-init を止める（初回設定が済んだ後）: `sudo touch /etc/cloud/cloud-init.disabled`
+- カメラと DSI ディスプレイを使わない場合: `/boot/firmware/config.txt` の `camera_auto_detect` と `display_auto_detect` を `0` にする
+
 ## ソースの構成
 
 | ファイル | 役割 |
@@ -193,6 +201,7 @@ sudo systemctl enable --now miharashi
 | `src/shell.c` | WebView を作って URL を読み込むシェル |
 | `src/platform.c` | WPEPlatform API の薄いラッパー。`wpe_*` の呼び出しはここに閉じ込める |
 | `scripts/` | WPE WebKit と本体のビルド、デモの起動 |
+| `patches/` | WPE WebKit に当てる修正。ビルド時に自動で当てる |
 | `scripts/pi/` | Pi 4 向けのクロスビルドと deb の作成 |
 | `packaging/` | systemd ユニット、設定の初期値、deb のスクリプト |
 | `demo/` | 模擬データを出すデモ HMI サーバー（認証なし。テスト専用） |

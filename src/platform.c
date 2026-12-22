@@ -111,3 +111,16 @@ void mh_platform_watch_input(WebKitWebView *web_view, void (*callback)(gpointer)
     watch->hook = g_signal_add_emission_hook(watch->signal, 0, on_input_event, watch, NULL);
     g_object_set_data_full(G_OBJECT(web_view), "mh-input-watch", watch, input_watch_free);
 }
+
+static void on_buffer_rendered(WPEView *view, WPEBuffer *buffer, gpointer callback)
+{
+    (void)buffer;
+    g_signal_handlers_disconnect_by_func(view, on_buffer_rendered, callback);
+    ((void (*)(void))callback)();
+}
+
+void mh_platform_on_next_frame(WebKitWebView *web_view, void (*callback)(void))
+{
+    g_signal_connect(webkit_web_view_get_wpe_view(web_view), "buffer-rendered",
+                     G_CALLBACK(on_buffer_rendered), callback);
+}

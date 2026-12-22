@@ -11,6 +11,7 @@ mkdir -p "$ROOT/.wpe/src"
 [ -f "$TARBALL" ] || curl -fL -o "$TARBALL" "https://wpewebkit.org/releases/wpewebkit-$VERSION.tar.xz"
 echo "$SHA256  $TARBALL" | sha256sum -c -
 [ -d "$SRC" ] || tar xf "$TARBALL" -C "$ROOT/.wpe/src"
+"$ROOT/scripts/patch-wpe.sh" "$SRC"
 cmake -S "$SRC" -B "$ROOT/.wpe/build" -G Ninja \
   -DPORT=WPE -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$ROOT/.wpe/prefix" -DCMAKE_INSTALL_LIBDIR=lib \

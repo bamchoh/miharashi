@@ -1,13 +1,10 @@
 # デモ用 HMI サーバー(Pi の中だけで動く。実機の HMI を使うときは不要)
 [Unit]
 Description=miharashi demo HMI server (localhost only)
-Before=miharashi.service
 
 [Service]
 DynamicUser=yes
 ExecStart=/usr/bin/python3 -I /opt/miharashi/demo/server.py --host 127.0.0.1 --port 8080
-# 応答できるようになってから miharashi を起動させる
-ExecStartPost=/usr/bin/curl -fsS -o /dev/null --max-time 2 --retry 50 --retry-delay 1 --retry-connrefused http://127.0.0.1:8080/
 Restart=always
 RestartSec=2
 
