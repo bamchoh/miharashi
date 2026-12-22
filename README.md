@@ -227,6 +227,6 @@ sudo miharashi-readonly enable      # 問題なければ、次の起動から読
 | `patches/` | WPE WebKit に当てる修正。ビルド時に自動で当てる |
 | `scripts/pi/` | Pi 4 向けのクロスビルドと deb の作成 |
 | `packaging/` | systemd ユニット、設定の初期値、deb のスクリプト |
-| `demo/` | 模擬データを出すデモ HMI サーバー（認証なし。テスト専用） |
+| `demo/` | デモ HMI（飲料の充填ラインの模擬）。画面の自動切り替え、アニメーション、アラームの自動発生つき（認証なし。テスト専用） |
 | `tests/` | 単体テストと、ヘッドレスの WebKit を使うキーパッド・制限・復旧・管理 API のテスト（GLib の GTest） |
 | `third_party/` | 取り込んだライブラリ（TOML パーサ tomlc17） |
