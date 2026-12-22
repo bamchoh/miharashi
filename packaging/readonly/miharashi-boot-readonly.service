@@ -1,0 +1,9 @@
+[Unit]
+Description=Mount the boot partition read-only while the root is read-only
+ConditionKernelCommandLine=overlayroot=tmpfs
+RequiresMountsFor=/boot/firmware
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/mount -o remount,ro /boot/firmware
