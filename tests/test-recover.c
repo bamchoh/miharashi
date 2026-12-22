@@ -141,6 +141,22 @@ static void test_server_starts_late(Bench *b, gconstpointer d)
     g_assert_cmpint(b->hits, ==, hits);
 }
 
+/* 起動直後は、設定より短い間隔で再試行する。一度表示した後は設定どおりにする。 */
+static void test_boot_retry(Bench *b, gconstpointer d)
+{
+    server_stop(b);
+    bench_open(b, 30, 0, 30);
+    wait_page(b, ERROR_PAGE, 5000);
+    server_start(b);
+    wait_page(b, "one", 5000);
+    server_stop(b);
+    js(&b->f, "location.href='/two'");
+    wait_page(b, ERROR_PAGE, 5000);
+    server_start(b);
+    wait_ms(&b->f, 5000);
+    wait_page(b, ERROR_PAGE, 0);
+}
+
 static void test_server_error(Bench *b, gconstpointer d)
 {
     b->mode = SERVE_503;
@@ -224,6 +240,7 @@ int main(int argc, char **argv)
     g_test_init(&argc, &argv, NULL);
 #define ADD(name, func) g_test_add("/recover/" name, Bench, NULL, bench_setup, func, bench_teardown)
     ADD("server-starts-late", test_server_starts_late);
+    ADD("boot-retry", test_boot_retry);
     ADD("server-error", test_server_error);
     ADD("lost-on-navigation", test_lost_on_navigation);
     ADD("no-response", test_no_response);

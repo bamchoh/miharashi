@@ -29,4 +29,7 @@ gboolean mh_platform_setup_view(WebKitWebView *web_view,
 /* 利用者がマウス、キーボード、タッチを使うたびに callback を呼ぶ（web_view の破棄まで）。 */
 void mh_platform_watch_input(WebKitWebView *web_view, void (*callback)(gpointer), gpointer user_data);
 
+/* 次のフレームが画面に出たら、一度だけ callback を呼ぶ（その前に web_view が破棄されたら呼ばない）。 */
+void mh_platform_on_next_frame(WebKitWebView *web_view, void (*callback)(void));
+
 G_END_DECLS

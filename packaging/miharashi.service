@@ -1,7 +1,7 @@
 [Unit]
 Description=miharashi kiosk browser
-Wants=network-online.target
-After=network-online.target systemd-user-sessions.service getty@tty1.service
+# ネットワークの接続完了は待たない。つながるまでは miharashi が再試行する
+After=systemd-user-sessions.service getty@tty1.service
 Conflicts=getty@tty1.service
 StartLimitIntervalSec=0
 

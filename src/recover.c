@@ -4,6 +4,8 @@
 #include "platform.h"
 
 #define PING_INTERVAL_SEC 5
+#define BOOT_SEC 60      /* 起動からこの時間は、一度も表示できていなければ短い間隔で再試行する */
+#define BOOT_RETRY_SEC 2
 #define CRASH_LOOP_SEC 60 /* この時間内に続けて落ちたら、すぐには開き直さない */
 
 typedef struct {
@@ -11,6 +13,8 @@ typedef struct {
     char *start_url;
     guint retry_sec, idle_sec, response_sec;
 
+    gint64 started;
+    gboolean displayed;     /* 一度でもページを表示できた */
     gboolean error_loading; /* エラー画面を読み込み中 */
     gboolean error_shown;   /* エラー画面を表示中 */
     gint64 last_crash;
@@ -77,11 +81,14 @@ static void show_error(Recover *r, const char *reason)
 
 static void fail(Recover *r, const char *reason)
 {
-    g_message("画面を表示できません: %s（%u 秒後に再試行します）", reason, r->retry_sec);
+    /* 電源を入れた直後は、ネットワークや HMI の準備がまだのことが多い。 */
+    gboolean booting = !r->displayed && g_get_monotonic_time() - r->started < BOOT_SEC * G_USEC_PER_SEC;
+    guint wait = booting ? MIN(BOOT_RETRY_SEC, r->retry_sec) : r->retry_sec;
+    g_message("画面を表示できません: %s（%u 秒後に再試行します）", reason, wait);
     clear_timer(&r->load_timer);
     show_error(r, reason);
     if (!r->retry_timer)
-        r->retry_timer = g_timeout_add_seconds(r->retry_sec, on_retry, r);
+        r->retry_timer = g_timeout_add_seconds(wait, on_retry, r);
 }
 
 static gboolean on_load_timeout(gpointer data)
@@ -91,6 +98,11 @@ static gboolean on_load_timeout(gpointer data)
     webkit_web_view_stop_loading(r->web_view);
     fail(r, "サーバーが応答しません");
     return G_SOURCE_REMOVE;
+}
+
+static void on_first_frame(void)
+{
+    g_message("最初の画面を表示しました");
 }
 
 static void on_load_changed(WebKitWebView *web_view, WebKitLoadEvent event, Recover *r)
@@ -113,6 +125,13 @@ static void on_load_changed(WebKitWebView *web_view, WebKitLoadEvent event, Reco
         if (r->error_shown)
             g_message("表示を再開しました");
         r->error_shown = FALSE;
+        break;
+    case WEBKIT_LOAD_FINISHED:
+        /* 失敗した読み込みやエラー画面でも FINISHED は来る。 */
+        if (r->displayed || r->error_shown || r->error_loading || r->retry_timer)
+            break;
+        r->displayed = TRUE;
+        mh_platform_on_next_frame(r->web_view, on_first_frame);
         break;
     default:
         break;
@@ -264,6 +283,7 @@ void mh_recover_start(WebKitWebView *web_view, const char *start_url, const MhSe
 {
     Recover *r = g_new0(Recover, 1);
     r->web_view = web_view;
+    r->started = g_get_monotonic_time();
     r->start_url = normalize(start_url);
     r->retry_sec = settings->retry_interval_sec;
     r->idle_sec = settings->idle_timeout_sec;
