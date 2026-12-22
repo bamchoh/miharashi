@@ -59,6 +59,8 @@ apt-get install -y --download-only $PACKAGES
 rm -rf "$SYSROOT.new"
 mkdir -p "$SYSROOT.new/usr/lib"
 ln -s usr/lib "$SYSROOT.new/lib"
+# Ninja は「lib/../include」を「include」とみなすので、これがないと毎回すべて作り直す
+ln -s usr/include "$SYSROOT.new/include"
 for deb in "$APT"/cache/archives/*.deb; do
   dpkg-deb -x "$deb" "$SYSROOT.new"
 done

@@ -19,6 +19,7 @@ mkdir -p "$ROOT/.wpe/src"
 [ -f "$TARBALL" ] || curl -fL -o "$TARBALL" "https://wpewebkit.org/releases/wpewebkit-$VERSION.tar.xz"
 echo "$SHA256  $TARBALL" | sha256sum -c -
 [ -d "$SRC" ] || tar xf "$TARBALL" -C "$ROOT/.wpe/src"
+"$ROOT/scripts/patch-wpe.sh" "$SRC"
 if [ "$STEP" != build ]; then
   cmake -S "$SRC" -B "$PI/build" -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="$ROOT/scripts/pi/toolchain.cmake" \

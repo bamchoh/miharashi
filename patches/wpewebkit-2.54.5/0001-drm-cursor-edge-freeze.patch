@@ -1,0 +1,56 @@
+DRM: マウスを画面の左端か上端に当てると、画面の更新が止まる不具合を直す
+
+- カーソルの位置を符号なしで計算していたため、負になると画面の更新ごとカーネルに拒否された
+- 拒否されたフレームのバッファを返却せず、数回で描く先がなくなり、画面が止まったままになった
+
+diff -ru a/Source/WebKit/UIProcess/wpe/AcceleratedBackingStore.cpp b/Source/WebKit/UIProcess/wpe/AcceleratedBackingStore.cpp
+--- a/Source/WebKit/UIProcess/wpe/AcceleratedBackingStore.cpp
++++ b/Source/WebKit/UIProcess/wpe/AcceleratedBackingStore.cpp
+@@ -291,6 +291,9 @@
+     GUniqueOutPtr<GError> error;
+     if (!wpe_view_render_buffer(m_wpeView.get(), m_pendingBuffer.get(), rects, m_pendingDamageRects.size(), &error.outPtr())) {
+         g_warning("Failed to render frame: %s", error->message);
++        // The view will never release a buffer it failed to render, so give it back
++        // to the web process here. Otherwise the swap chain runs out of buffers.
++        bufferReleased(m_pendingBuffer.get());
+         frameDone();
+         m_pendingBuffer = nullptr;
+     } else
+diff -ru a/Source/WebKit/WPEPlatform/wpe/drm/WPEDRMCursor.h b/Source/WebKit/WPEPlatform/wpe/drm/WPEDRMCursor.h
+--- a/Source/WebKit/WPEPlatform/wpe/drm/WPEDRMCursor.h
++++ b/Source/WebKit/WPEPlatform/wpe/drm/WPEDRMCursor.h
+@@ -46,8 +46,9 @@
+     void setFromName(const char*, double);
+     void setFromBytes(GBytes*, uint32_t width, uint32_t height, uint32_t stride, uint32_t hotspotX, uint32_t hotspotY);
+     bool setPosition(uint32_t x, uint32_t y);
+-    uint32_t x() const { return m_position.x - m_hotspot.x; }
+-    uint32_t y() const { return m_position.y - m_hotspot.y; }
++    // Negative when the pointer is closer to the left or top edge than the hotspot.
++    int32_t x() const { return static_cast<int32_t>(m_position.x) - static_cast<int32_t>(m_hotspot.x); }
++    int32_t y() const { return static_cast<int32_t>(m_position.y) - static_cast<int32_t>(m_hotspot.y); }
+     uint32_t width() const { return m_deviceWidth; }
+     uint32_t height() const { return m_deviceHeight; }
+ 
+diff -ru a/Source/WebKit/WPEPlatform/wpe/drm/WPEViewDRM.cpp b/Source/WebKit/WPEPlatform/wpe/drm/WPEViewDRM.cpp
+--- a/Source/WebKit/WPEPlatform/wpe/drm/WPEViewDRM.cpp
++++ b/Source/WebKit/WPEPlatform/wpe/drm/WPEViewDRM.cpp
+@@ -489,6 +489,7 @@
+         return TRUE;
+     }
+ 
++    priv->pendingBuffer = nullptr;
+     return FALSE;
+ }
+ 
+@@ -552,6 +553,11 @@
+     if (updateFlags.contains(UpdateFlags::BufferUpdatePending)) {
+         if (wpeViewDRMRequestUpdate(view, nullptr))
+             priv->updateFlags.add(UpdateFlags::BufferUpdateRequested);
++        else if (GRefPtr<WPEBuffer> buffer = WTF::move(priv->pendingBuffer)) {
++            // Drop the frame, but let the web process reuse the buffer and draw the next one.
++            wpe_view_buffer_released(WPE_VIEW(view), buffer.get());
++            wpe_view_buffer_rendered(WPE_VIEW(view), buffer.get());
++        }
+     } else if (updateFlags.contains(UpdateFlags::CursorUpdatePending))
+         wpeViewDRMScheduleCursorUpdate(view);
+ }
