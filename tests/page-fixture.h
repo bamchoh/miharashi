@@ -60,7 +60,7 @@ static void on_load(WebKitWebView *web_view, WebKitLoadEvent event, Fixture *f)
 }
 
 /* policy は Content-Security-Policy（なければ NULL） */
-static void page_open(Fixture *f, const char *html, const MhSettings *settings, const char *policy)
+G_GNUC_UNUSED static void page_open(Fixture *f, const char *html, const MhSettings *settings, const char *policy)
 {
     f->loop = g_main_loop_new(NULL, FALSE);
     f->scale = settings->zoom;
@@ -81,20 +81,20 @@ static void page_open(Fixture *f, const char *html, const MhSettings *settings, 
     f->time = 1000;
 }
 
-static void teardown(Fixture *f, gconstpointer mode)
+G_GNUC_UNUSED static void teardown(Fixture *f, gconstpointer mode)
 {
     (void)mode;
     g_clear_object(&f->web_view);
     g_main_loop_unref(f->loop);
 }
 
-static void send(Fixture *f, WPEEvent *event)
+G_GNUC_UNUSED static void send(Fixture *f, WPEEvent *event)
 {
     wpe_view_event(f->view, event);
     wpe_event_unref(event);
 }
 
-static void tap(Fixture *f, double x, double y)
+G_GNUC_UNUSED static void tap(Fixture *f, double x, double y)
 {
     send(f, wpe_event_touch_new(WPE_EVENT_TOUCH_DOWN, f->view, WPE_INPUT_SOURCE_TOUCHSCREEN, f->time += 400, 0, 1, x, y));
     wait_ms(f, 40);
@@ -102,7 +102,7 @@ static void tap(Fixture *f, double x, double y)
     wait_ms(f, 160);
 }
 
-static void click(Fixture *f, double x, double y)
+G_GNUC_UNUSED static void click(Fixture *f, double x, double y)
 {
     send(f, wpe_event_pointer_button_new(WPE_EVENT_POINTER_DOWN, f->view, WPE_INPUT_SOURCE_MOUSE, f->time += 400, 0, 1, x, y, 1));
     wait_ms(f, 40);
@@ -111,7 +111,7 @@ static void click(Fixture *f, double x, double y)
 }
 
 /* id の欄の中央を触る */
-static void at(Fixture *f, const char *id, void (*action)(Fixture *, double, double))
+G_GNUC_UNUSED static void at(Fixture *f, const char *id, void (*action)(Fixture *, double, double))
 {
     g_autofree char *script = g_strdup_printf(
         "(()=>{const r=document.getElementById('%s').getBoundingClientRect();return (r.left+r.width/2)+' '+(r.top+r.height/2)})()", id);

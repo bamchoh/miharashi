@@ -15,6 +15,7 @@ add_project_arguments(cc.get_supported_arguments([
 ]), language: 'c')
 
 glib_dep = dependency('glib-2.0', version: '>= 2.68')
+gio_dep = dependency('gio-unix-2.0', version: '>= 2.68')
 
 conf = configuration_data()
 conf.set_quoted('MIHARASHI_VERSION', meson.project_version())
@@ -32,13 +33,14 @@ libcore = static_library('miharashi-core',
   'src/options.c',
   'src/origin.c',
   'src/settings.c',
+  'src/watchdog.c',
   include_directories: config_inc,
-  dependencies: [glib_dep, toml_dep],
+  dependencies: [glib_dep, gio_dep, toml_dep],
 )
 core_dep = declare_dependency(
   link_with: libcore,
   include_directories: [config_inc, include_directories('src')],
-  dependencies: glib_dep,
+  dependencies: [glib_dep, gio_dep],
 )
 
 # WPEPlatform API が標準になった WPE WebKit 2.54 系に固定する。
@@ -54,14 +56,14 @@ if have_launcher
     command: [find_program('python3'), files('tools/embed.py'), '@INPUT@', '@OUTPUT@', 'keypad_js'],
   )
   # ページに組み込む部分。結合テストからも使う。
-  libpage = static_library('miharashi-page', 'src/keypad.c', 'src/restrict.c', keypad_js,
-    dependencies: [core_dep, wpe_webkit_dep])
+  libpage = static_library('miharashi-page', 
+    'src/keypad.c', 'src/platform.c', 'src/recover.c', 'src/restrict.c', keypad_js,
+    dependencies: [core_dep, wpe_webkit_dep, wpe_platform_dep])
   page_dep = declare_dependency(link_with: libpage, dependencies: [core_dep, wpe_webkit_dep])
 
   executable('miharashi',
     'src/main.c',
     'src/shell.c',
-    'src/platform.c',
     dependencies: [page_dep, wpe_platform_dep],
     install: true,
   )

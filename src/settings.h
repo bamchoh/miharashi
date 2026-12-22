@@ -21,6 +21,9 @@ typedef struct {
     gboolean hide_cursor;
     gboolean text_selection; /* 入力欄以外の文字を選択できるか */
     MhKeypadMode keypad;
+    guint retry_interval_sec;   /* 表示できないときに再試行する間隔 */
+    guint idle_timeout_sec;     /* 操作がないとき最初の画面に戻るまで。0 なら戻らない */
+    guint response_timeout_sec; /* サーバーやページの応答を待つ時間。0 なら監視しない */
 } MhSettings;
 
 #define MH_SETTINGS_ERROR (mh_settings_error_quark())

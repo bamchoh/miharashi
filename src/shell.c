@@ -5,6 +5,7 @@
 
 #include "keypad.h"
 #include "platform.h"
+#include "recover.h"
 #include "restrict.h"
 
 struct _MhShell {
@@ -23,23 +24,9 @@ static void on_web_view_close(WebKitWebView *web_view, MhShell *shell)
 {
     (void)web_view;
     /* ページが window.close() を呼んだ場合。キオスクなので終了して
-     * systemd に再起動させる（M2 以降）。 */
+     * systemd に再起動させる。 */
     g_message("ページから close が要求されました");
     quit_loop(shell);
-}
-
-static gboolean on_load_failed(WebKitWebView *web_view, WebKitLoadEvent event,
-                               const char *uri, GError *error, MhShell *shell)
-{
-    (void)web_view;
-    (void)event;
-    (void)shell;
-    /* 許可していないサイトへの移動を止めたとき。表示中のページはそのまま残る。 */
-    if (g_error_matches(error, WEBKIT_POLICY_ERROR, WEBKIT_POLICY_ERROR_FRAME_LOAD_INTERRUPTED_BY_POLICY_CHANGE))
-        return TRUE;
-    /* M1 では記録するだけ。エラー画面と再試行は M4 で入れる。 */
-    g_warning("読み込みに失敗しました: %s (%s)", uri, error->message);
-    return FALSE; /* WebKit 既定のエラーページを出す */
 }
 
 MhShell *mh_shell_new(const char *url, const MhOptions *options, const MhSettings *settings,
@@ -59,13 +46,12 @@ MhShell *mh_shell_new(const char *url, const MhOptions *options, const MhSetting
     }
 
     g_signal_connect(shell->web_view, "close", G_CALLBACK(on_web_view_close), shell);
-    g_signal_connect(shell->web_view, "load-failed", G_CALLBACK(on_load_failed), shell);
 
     mh_restrict_install(shell->web_view, url, settings);
     mh_keypad_install(shell->web_view, settings->keypad);
 
     g_message("表示します: %s", url);
-    webkit_web_view_load_uri(shell->web_view, url);
+    mh_recover_start(shell->web_view, url, settings);
     return shell;
 }
 

@@ -2,12 +2,14 @@
 
 WPE WebKit 専用のキオスクブラウザです。組み込み機器（Raspberry Pi 4）の画面に、1 つの Web アプリ（HMI）だけを全画面で表示し続けます。アドレスバーやタブは持たず、HMI を確実に映すことだけを受け持ちます。
 
-設計の詳細は設計ドキュメントを参照してください。現在はマイルストーン **M2（Raspberry Pi 4 での起動）** まで動作を確認し、M3（設定と制限）を進めています。
+設計の詳細は設計ドキュメントを参照してください。現在はマイルストーン **M2（Raspberry Pi 4 での起動）** まで動作を確認し、M3（設定と制限）と M4（自己復旧）を実装しています。
 
 ## できること
 
 - コマンドラインで受け取った URL を 1 つ表示する（`http` / `https` / `file` のみ）
 - 設定ファイル（TOML）を読み込む
+- 表示できないときはエラー画面を出し、つながるまで自動で再試行する
+- ページが落ちたり固まったりしたら、自動で開き直す
 - 入力欄に触れると、内蔵のテンキーか英数字キーボードを出す
 - 許可したサイト以外への移動を止め、右クリックメニューと文字の選択を無効にする
 - 起動時に全画面にする（`--windowed` で開発用にウィンドウ表示）
@@ -15,7 +17,7 @@ WPE WebKit 専用のキオスクブラウザです。組み込み機器（Raspbe
 - Raspberry Pi 4 で、電源を入れると自動で HMI を全画面表示する（systemd）
 - `SIGINT` / `SIGTERM`、ディスプレイ切断、ページの `window.close()` で終了する
 
-エラー画面と再試行、自動復旧、管理 API は M4 で入れます。画面の回転は、WPE WebKit 2.54 に機能がないため未対応です。
+管理 API は M4 の後半で入れます。画面の回転は、WPE WebKit 2.54 に機能がないため未対応です。
 
 ## 必要なもの
 
@@ -79,6 +81,9 @@ zoom = 1.0
 hide_cursor = false
 text_selection = false
 keypad = "auto"
+retry_interval_sec = 10
+response_timeout_sec = 30
+idle_timeout_sec = 0
 ```
 
 | 項目 | 既定 | 内容 |
@@ -89,8 +94,24 @@ keypad = "auto"
 | `hide_cursor` | `false` | マウスカーソルを隠す |
 | `text_selection` | `false` | 入力欄以外の文字を選択できるようにする |
 | `keypad` | `"auto"` | `auto`: タッチで触れたとき / `always`: マウスやキーボードで移ったときも / `off`: 出さない |
+| `retry_interval_sec` | `10` | 表示できないときに再試行する間隔（秒） |
+| `response_timeout_sec` | `30` | サーバーやページがこの秒数応答しなければ復旧する。5 以上、`0` で無効 |
+| `idle_timeout_sec` | `0` | 操作がないままこの秒数が過ぎると `url` に戻る。5 以上、`0` で無効 |
 
-`allowed_origins` は iframe の中のページにも適用します。画像やスクリプト、通信（fetch など）は制限しません。止めた移動はログに残るので、必要なサイトは `journalctl -u miharashi` で確認できます。新しいウィンドウを開くリンクは、同じ画面で開きます。
+`allowed_origins` は iframe の中のページにも適用します。画像やスクリプト、通信（fetch など）は制限しません。止めた移動はログに残るので、必要なサイトは `journalctl _COMM=miharashi` で確認できます。新しいウィンドウを開くリンクは、同じ画面で開きます。
+
+### 自己復旧
+
+| 起きたこと | 動作 |
+| --- | --- |
+| サーバーにつながらない、応答しない、HTTP 5xx を返した | エラー画面を出し、`retry_interval_sec` ごとに `url` を読み込む |
+| ページのプロセスが落ちた | すぐに `url` を開き直す。60 秒以内に続けて落ちたら、エラー画面を出して間隔をあける |
+| ページの JavaScript が固まった | `response_timeout_sec` 待ってからプロセスを止め、開き直す |
+| miharashi 自身が落ちた、固まった | systemd が再起動する（固まったときは 30 秒後） |
+
+- 復旧すると `url` の画面に戻り、入力中の内容は消えます。
+- 表示した後の通信（fetch や WebSocket など）が切れたことは検知しません。HMI 側で再接続してください。
+- `idle_timeout_sec` は URL が変わっているときだけ働きます。URL を変えずに画面を切り替える HMI では、HMI 側で戻してください。
 
 ### 内蔵キーパッド
 
@@ -120,7 +141,6 @@ sudo systemctl enable --now miharashi
 
 - 専用ユーザー `miharashi` で動き、root 権限は使いません。
 - tty1 の画面を使うため、Pi 本体でのログインはできなくなります。操作は SSH で行います。
-- 読み込みに失敗しても自動では再試行しません（M4 で対応予定）。HMI サーバーを先に起動してください。
 - デモ HMI を Pi の中で動かす場合は、`demo/server.py` と `demo/index.html` を `/opt/miharashi/demo/` に、`packaging/miharashi-demo.service` を `/etc/systemd/system/` に置き、`sudo systemctl enable --now miharashi-demo` を実行します。
 
 ## ソースの構成
@@ -132,11 +152,12 @@ sudo systemctl enable --now miharashi
 | `src/settings.c` | 設定ファイルの読み込みと検証（WPE に依存しない） |
 | `src/keypad.c` `src/keypad.js` | 内蔵キーパッド（テンキーと英数字キーボード） |
 | `src/restrict.c` `src/origin.c` | 移動先・メニュー・選択などの制限と、許可するサイトの判定 |
+| `src/recover.c` `src/watchdog.c` | 自己復旧と、systemd への生存通知 |
 | `src/shell.c` | WebView を作って URL を読み込むシェル |
 | `src/platform.c` | WPEPlatform API の薄いラッパー。`wpe_*` の呼び出しはここに閉じ込める |
 | `scripts/` | WPE WebKit と本体のビルド、デモの起動 |
 | `scripts/pi/` | Pi 4 向けのクロスビルドと deb の作成 |
 | `packaging/` | systemd ユニット、設定の初期値、deb のスクリプト |
 | `demo/` | 模擬データを出すデモ HMI サーバー（認証なし。テスト専用） |
-| `tests/` | 単体テストと、ヘッドレスの WebKit を使うキーパッドと制限のテスト（GLib の GTest） |
+| `tests/` | 単体テストと、ヘッドレスの WebKit を使うキーパッド・制限・復旧のテスト（GLib の GTest） |
 | `third_party/` | 取り込んだライブラリ（TOML パーサ tomlc17） |
