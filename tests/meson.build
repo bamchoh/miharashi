@@ -17,3 +17,6 @@ if have_launcher
       env: ['WPE_PLATFORM=headless', 'G_TEST_SRCDIR=' + meson.current_source_dir()])
   endforeach
 endif
+
+test('readonly', find_program('sh'),
+  args: [files('test-readonly.sh'), files('../packaging/readonly/miharashi-readonly')])

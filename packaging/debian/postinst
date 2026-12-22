@@ -7,4 +7,7 @@ if [ "$1" = configure ]; then
   fi
   usermod -aG video,render,input,audio miharashi
   systemctl daemon-reload || true
+  if grep -qw overlayroot=tmpfs /proc/cmdline; then
+    echo "注意: 読み取り専用で動作中のため、この変更は再起動で消えます(miharashi-readonly disable で解除)" >&2
+  fi
 fi

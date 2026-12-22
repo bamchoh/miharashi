@@ -50,6 +50,18 @@ rm -rf "$PKG/opt/miharashi/lib/pkgconfig"
 install -m 755 "$PI/build-app/miharashi" "$PKG/opt/miharashi/bin/miharashi"
 install -m 644 "$ROOT/packaging/miharashi.service" "$PKG/usr/lib/systemd/system/"
 install -m 644 "$ROOT/packaging/config.toml" "$PKG/etc/miharashi/"
+# SD カードの読み取り専用化
+RO=$ROOT/packaging/readonly
+UNITS=$PKG/usr/lib/systemd/system
+install -D -m 755 "$RO/miharashi-readonly" "$PKG/usr/sbin/miharashi-readonly"
+install -D -m 644 "$RO/swap.conf" "$PKG/usr/lib/rpi/swap.conf.d/50-miharashi.conf"
+install -m 644 "$RO/miharashi-boot-readonly.service" "$UNITS/"
+install -D -m 644 "$RO/remount-fs.conf" "$UNITS/systemd-remount-fs.service.d/miharashi-readonly.conf"
+mkdir -p "$UNITS/multi-user.target.wants"
+ln -s ../miharashi-boot-readonly.service "$UNITS/multi-user.target.wants/"
+for t in apt-daily apt-daily-upgrade man-db dpkg-db-backup e2scrub_all fstrim; do
+  install -D -m 644 "$RO/timer.conf" "$UNITS/$t.timer.d/miharashi-readonly.conf"
+done
 for f in postinst prerm postrm; do install -m 755 "$ROOT/packaging/debian/$f" "$PKG/DEBIAN/$f"; done
 install -m 644 "$ROOT/packaging/debian/conffiles" "$PKG/DEBIAN/conffiles"
 
@@ -81,6 +93,7 @@ Architecture: arm64
 Maintainer: miharashi project <noreply@example.invalid>
 Installed-Size: $(du -sk --exclude=DEBIAN "$PKG" | cut -f1)
 Depends: $DEPENDS, libegl1, libgles2, libgl1-mesa-dri, bubblewrap, xdg-dbus-proxy, fonts-noto-cjk, libpam-systemd, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-libav, gstreamer1.0-alsa, gstreamer1.0-gl
+Suggests: overlayroot
 Section: web
 Priority: optional
 Description: WPE WebKit kiosk browser for a single HMI page

@@ -1,0 +1,81 @@
+#!/bin/sh
+# SD カードを読み取り専用にする(overlayroot)。変更はメモリに置かれ、再起動で消える
+# 切り替えはブート領域の cmdline.txt にある 1 語だけで決まる
+set -eu
+BOOT=${MIHARASHI_BOOT:-/boot/firmware}
+PROC_CMDLINE=${MIHARASHI_PROC_CMDLINE:-/proc/cmdline}
+WORD=overlayroot=tmpfs
+CMDLINE=$BOOT/cmdline.txt
+TRY_CMDLINE=miharashi-try-cmdline.txt
+
+die() { echo "$*" >&2; exit 1; }
+has_word() { grep -qE "(^| )$WORD( |\$)" "$1"; }
+usage() {
+  cat <<U
+使い方: miharashi-readonly <status|try|enable|disable>
+  status   今の状態と、次の起動での状態を表示する
+  try      次の 1 回だけ読み取り専用で再起動する(その次の起動で元に戻る)
+  enable   次の起動から読み取り専用にする
+  disable  次の起動から書き込めるようにする(ソフトの更新や設定の変更の前に使う)
+U
+}
+
+need_root() { [ -n "${MIHARASHI_BOOT:-}" ] || [ "$(id -u)" = 0 ] || die "root で実行してください(sudo miharashi-readonly ...)"; }
+
+boot_was_ro=
+restore_boot() { [ -z "$boot_was_ro" ] || { boot_was_ro=; mount -o remount,ro "$BOOT"; }; }
+open_boot() {
+  [ -s "$CMDLINE" ] || die "$CMDLINE がありません"
+  if findmnt -no OPTIONS "$BOOT" 2>/dev/null | grep -qE '(^|,)ro(,|$)'; then
+    mount -o remount,rw "$BOOT"
+    boot_was_ro=1
+    trap restore_boot EXIT
+  fi
+}
+
+# 起動に使う initramfs に overlayroot が入っていなければ、読み取り専用にならない
+check_initramfs() {
+  lsinitramfs "$BOOT/initramfs8" 2>/dev/null | grep -x 'scripts/init-bottom/overlayroot' >/dev/null ||
+    die "先に sudo apt install overlayroot を実行してください"
+}
+
+# 途中で電源が切れても壊れた内容が残らないよう、別名で書いてから置き換える
+put() {
+  cat > "$1.new"
+  [ -s "$1.new" ] || die "$1 を書けませんでした"
+  sync "$1.new"
+  mv "$1.new" "$1"
+  sync "$BOOT"
+}
+without_word() { tr -d '\r' < "$CMDLINE" | sed -E ":a; s/(^| )$WORD( |\$)/ /; ta; s/^ +//; s/ +\$//"; }
+with_word() { without_word | sed "1s/^/$WORD /"; }
+remove_try() { rm -f "$BOOT/tryboot.txt" "$BOOT/$TRY_CMDLINE"; }
+
+case ${1:-} in
+status)
+  if has_word "$PROC_CMDLINE"; then echo "現在: 読み取り専用(変更は再起動で消える)"; else echo "現在: 書き込み可"; fi
+  if has_word "$CMDLINE"; then echo "次の起動: 読み取り専用"; else echo "次の起動: 書き込み可"; fi
+  ;;
+enable)
+  need_root; check_initramfs; open_boot
+  with_word | put "$CMDLINE"
+  remove_try
+  echo "次の起動から読み取り専用になります"
+  ;;
+disable)
+  need_root; open_boot
+  without_word | put "$CMDLINE"
+  remove_try
+  echo "次の起動から書き込めるようになります"
+  ;;
+try)
+  need_root; check_initramfs; open_boot
+  [ ! -e "$BOOT/tryboot.txt" ] || [ -e "$BOOT/$TRY_CMDLINE" ] || die "$BOOT/tryboot.txt が別の用途で使われています"
+  with_word | put "$BOOT/$TRY_CMDLINE"
+  { cat "$BOOT/config.txt"; printf '\n[all]\ncmdline=%s\n' "$TRY_CMDLINE"; } | put "$BOOT/tryboot.txt"
+  restore_boot
+  echo "読み取り専用で 1 回だけ起動します"
+  systemctl reboot --reboot-argument='0 tryboot'
+  ;;
+*) usage >&2; exit 2 ;;
+esac

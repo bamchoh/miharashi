@@ -185,10 +185,29 @@ sudo systemctl enable --now miharashi
 
 ### 起動を速くする
 
-SD カードの Pi 4 で、電源投入から HMI の表示まで約 33 秒です（ファームウェア約 16 秒、OS 約 10 秒、miharashi 約 7 秒）。次の設定を含みます。
+SD カードの Pi 4 で、電源投入から HMI の表示まで約 31 秒です（ファームウェア約 15 秒、OS 約 9 秒、miharashi 約 7 秒）。目標は 35 秒以内です。次の設定を含みます。
 
 - cloud-init を止める（初回設定が済んだ後）: `sudo touch /etc/cloud/cloud-init.disabled`
 - カメラと DSI ディスプレイを使わない場合: `/boot/firmware/config.txt` の `camera_auto_detect` と `display_auto_detect` を `0` にする
+
+### SD カードを読み取り専用にする
+
+電源をいきなり切っても SD カードの中身が壊れにくくなります。変更はすべてメモリに置かれ、再起動で元に戻ります。設定と動作確認がすべて済んでから有効にします。
+
+```sh
+sudo apt install overlayroot        # 初回だけ
+sudo miharashi-readonly try         # 1 回だけ読み取り専用で再起動して試す
+sudo miharashi-readonly enable      # 問題なければ、次の起動から読み取り専用にする
+```
+
+- `try` の後は、もう一度再起動するか電源を入れ直せば、書き込める状態に戻ります。
+- ソフトの更新や設定の変更は、`sudo miharashi-readonly disable` で解除して再起動してから行い、済んだら `enable` に戻して再起動します。読み取り専用のまま行った変更は再起動で消えます。
+- 今の状態は `sudo miharashi-readonly status` で分かります。
+- 起動しなくなったときは、SD カードを PC に挿し、ブート領域の `cmdline.txt` から `overlayroot=tmpfs` を消すと元に戻ります。
+- HMI がブラウザ側に保存したデータ（Cookie、localStorage など）も再起動で消えます。残すデータは HMI サーバー側に保存してください。
+- ログも再起動で消えます。
+- Pi 4 には電池で動く時計がありません。起動直後の時刻は古く、ネットワークで時刻を合わせるまで直りません。
+- スワップは SD カードを使わず、圧縮したメモリだけを使います（deb を入れた時点で切り替わります）。
 
 ## ソースの構成
 
