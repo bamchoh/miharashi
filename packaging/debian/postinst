@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+  if ! getent passwd miharashi >/dev/null; then
+    useradd --system --user-group --create-home --home-dir /var/lib/miharashi \
+      --shell /usr/sbin/nologin miharashi
+  fi
+  usermod -aG video,render,input,audio miharashi
+  systemctl daemon-reload || true
+fi
