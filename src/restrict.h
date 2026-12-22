@@ -13,4 +13,7 @@ void mh_restrict_install(WebKitWebView *web_view, const char *start_url, const M
 /* 設定に照らして、url へ移ってよいか。 */
 gboolean mh_restrict_allows(WebKitWebView *web_view, const char *url);
 
+/* WebView を作るときに "website-policies" へ渡す。操作がなくても音を鳴らせるようにする。 */
+WebKitWebsitePolicies *mh_restrict_policies_new(void);
+
 G_END_DECLS

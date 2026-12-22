@@ -87,6 +87,21 @@ static void test_timers(void)
     mh_settings_clear(&s);
 }
 
+static void test_audio_output(void)
+{
+    MhSettings s;
+    g_autoptr(GError) error = NULL;
+    g_assert_true(load("zoom = 1.0\n", &s, &error));
+    g_assert_cmpint(s.audio_output, ==, MH_AUDIO_HDMI);
+    mh_settings_clear(&s);
+    g_assert_true(load("audio_output = \"headphones\"\n", &s, &error));
+    g_assert_cmpint(s.audio_output, ==, MH_AUDIO_HEADPHONES);
+    mh_settings_clear(&s);
+    g_assert_true(load("audio_output = \"hdmi\"\n", &s, &error));
+    g_assert_cmpint(s.audio_output, ==, MH_AUDIO_HDMI);
+    mh_settings_clear(&s);
+}
+
 static void test_admin(void)
 {
     MhSettings s;
@@ -118,6 +133,8 @@ static void expect_error(const char *text, int code, const char *mention)
 static void test_bad_values(void)
 {
     expect_error("url = \"http://a/\"\nkeypad = \"on\"\n", MH_SETTINGS_ERROR_VALUE, ":2:");
+    expect_error("audio_output = \"usb\"\n", MH_SETTINGS_ERROR_VALUE, "audio_output");
+    expect_error("audio_output = 1\n", MH_SETTINGS_ERROR_VALUE, "audio_output");
     expect_error("keypad = true\n", MH_SETTINGS_ERROR_VALUE, "keypad");
     expect_error("allowed_origins = \"http://a\"\n", MH_SETTINGS_ERROR_VALUE, "allowed_origins");
     expect_error("allowed_origins = [\"http://a\",\n\"http://b/path\"]\n", MH_SETTINGS_ERROR_VALUE, ":2:");
@@ -177,6 +194,7 @@ int main(int argc, char **argv)
     g_test_add_func("/settings/values", test_values);
     g_test_add_func("/settings/restrictions", test_restrictions);
     g_test_add_func("/settings/timers", test_timers);
+    g_test_add_func("/settings/audio-output", test_audio_output);
     g_test_add_func("/settings/admin", test_admin);
     g_test_add_func("/settings/bad-values", test_bad_values);
     g_test_add_func("/settings/bad-toml", test_bad_toml);

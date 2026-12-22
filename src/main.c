@@ -4,6 +4,7 @@
 #include <locale.h>
 #include <signal.h>
 
+#include "audio.h"
 #include "options.h"
 #include "settings.h"
 #include "shell.h"
@@ -45,6 +46,8 @@ int main(int argc, char **argv)
         mh_options_clear(&options);
         return 2;
     }
+
+    mh_audio_setup(settings.audio_output);
 
     g_autoptr(GMainLoop) loop = g_main_loop_new(NULL, FALSE);
     g_unix_signal_add(SIGINT, on_quit_signal, loop);

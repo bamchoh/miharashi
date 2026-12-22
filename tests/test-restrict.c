@@ -96,6 +96,29 @@ static void test_changed(void)
     teardown(&f, NULL);
 }
 
+/* 操作がなくても、ページが音を鳴らせる（流すのは無音のデータ） */
+static void test_autoplay(void)
+{
+    Fixture f = { 0 };
+    MhSettings s;
+    mh_settings_init(&s);
+    page_open(&f, "<!doctype html><script>window.r='';"
+        "const n=8000,b=new DataView(new ArrayBuffer(44+n)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));"
+        "w(0,'RIFF');b.setUint32(4,36+n,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);"
+        "b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,8000,true);b.setUint16(32,1,true);"
+        "b.setUint16(34,8,true);w(36,'data');b.setUint32(40,n,true);for(let i=44;i<44+n;i++)b.setUint8(i,128);"
+        "new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'}))).play()"
+        ".then(()=>r='played',e=>r=e.name)</script>", &s, NULL);
+    g_autofree char *r = js(&f, "r");
+    for (int i = 0; i < 50 && !*r; i++) {
+        wait_ms(&f, 100);
+        g_free(r);
+        r = js(&f, "r");
+    }
+    g_assert_cmpstr(r, ==, "played");
+    teardown(&f, NULL);
+}
+
 int main(int argc, char **argv)
 {
     g_test_init(&argc, &argv, NULL);
@@ -104,5 +127,6 @@ int main(int argc, char **argv)
     g_test_add_data_func("/restrict/allows-new-window", "blank", test_allows);
     g_test_add_func("/restrict/defaults", test_defaults);
     g_test_add_func("/restrict/changed", test_changed);
+    g_test_add_func("/restrict/autoplay", test_autoplay);
     return g_test_run();
 }

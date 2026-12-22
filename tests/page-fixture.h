@@ -65,8 +65,9 @@ G_GNUC_UNUSED static void page_open(Fixture *f, const char *html, const MhSettin
     f->loop = g_main_loop_new(NULL, FALSE);
     f->scale = settings->zoom;
     g_autoptr(WebKitNetworkSession) session = webkit_network_session_new_ephemeral();
+    g_autoptr(WebKitWebsitePolicies) policies = mh_restrict_policies_new();
     f->web_view = g_object_new(WEBKIT_TYPE_WEB_VIEW, "display", wpe_display_get_default(),
-                               "network-session", session,
+                               "network-session", session, "website-policies", policies,
                                "default-content-security-policy", policy, NULL);
     f->view = webkit_web_view_get_wpe_view(f->web_view);
     wpe_toplevel_resize(wpe_view_get_toplevel(f->view), 1280, 720);

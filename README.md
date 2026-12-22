@@ -15,6 +15,7 @@ WPE WebKit 専用のキオスクブラウザです。組み込み機器（Raspbe
 - 起動時に全画面にする（`--windowed` で開発用にウィンドウ表示）
 - 表示バックエンドを `--display` で選ぶ（`auto` / `wayland` / `drm` / `headless`）
 - 管理 API で、ほかの PC から URL の変更、再読み込み、スクリーンショットの取得をする（既定は無効）
+- 操作がなくても、アラーム音などを自動で再生できる
 - Raspberry Pi 4 で、電源を入れると自動で HMI を全画面表示する（systemd）
 - `SIGINT` / `SIGTERM`、ディスプレイ切断、ページの `window.close()` で終了する
 
@@ -83,6 +84,7 @@ zoom = 1.0
 hide_cursor = false
 text_selection = false
 keypad = "auto"
+audio_output = "hdmi"
 retry_interval_sec = 10
 response_timeout_sec = 30
 idle_timeout_sec = 0
@@ -100,6 +102,7 @@ token_file = "/etc/miharashi/admin.token"
 | `hide_cursor` | `false` | マウスカーソルを隠す |
 | `text_selection` | `false` | 入力欄以外の文字を選択できるようにする |
 | `keypad` | `"auto"` | `auto`: タッチで触れたとき / `always`: マウスやキーボードで移ったときも / `off`: 出さない |
+| `audio_output` | `"hdmi"` | 音声の出力先。`hdmi` / `headphones`（3.5mm の端子）。HDMI が 2 つあるときは、起動時にモニターがつながっている方 |
 | `retry_interval_sec` | `10` | 表示できないときに再試行する間隔（秒） |
 | `response_timeout_sec` | `30` | サーバーやページがこの秒数応答しなければ復旧する。5 以上、`0` で無効 |
 | `idle_timeout_sec` | `0` | 操作がないままこの秒数が過ぎると `url` に戻る。5 以上、`0` で無効 |
@@ -195,6 +198,7 @@ SD カードの Pi 4 で、電源投入から HMI の表示まで約 33 秒で�
 | `src/options.c` | コマンドライン引数の解析と URL の検証（WPE に依存しない） |
 | `src/settings.c` | 設定ファイルの読み込みと検証（WPE に依存しない） |
 | `src/keypad.c` `src/keypad.js` | 内蔵キーパッド（テンキーと英数字キーボード） |
+| `src/audio.c` | 音声の出力先の選択（WPE に依存しない） |
 | `src/restrict.c` `src/origin.c` | 移動先・メニュー・選択などの制限と、許可するサイトの判定 |
 | `src/recover.c` `src/watchdog.c` | 自己復旧と、systemd への生存通知 |
 | `src/admin.c` `src/token.c` | 管理 API と、トークンの読み込み・照合 |

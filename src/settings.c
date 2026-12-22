@@ -196,6 +196,20 @@ static gboolean apply(const char *path, const char *key, toml_datum_t value,
         return TRUE;
     }
 
+    if (strcmp(key, "audio_output") == 0) {
+        const char *name = get_string(path, key, value, error);
+        if (!name)
+            return FALSE;
+        gboolean headphones = strcmp(name, "headphones") == 0;
+        if (!headphones && strcmp(name, "hdmi") != 0) {
+            g_set_error(error, MH_SETTINGS_ERROR, MH_SETTINGS_ERROR_VALUE,
+                        "%s:%d: audio_output に指定できるのは hdmi / headphones です（指定値: %s）",
+                        path, value.lineno, name);
+            return FALSE;
+        }
+        out->audio_output = headphones ? MH_AUDIO_HEADPHONES : MH_AUDIO_HDMI;
+        return TRUE;
+    }
     if (strcmp(key, "keypad") == 0) {
         const char *name = get_string(path, key, value, error);
         if (!name)

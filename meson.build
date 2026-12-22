@@ -30,6 +30,7 @@ toml_dep = declare_dependency(link_with: libtoml,
 
 # WPE に依存しない部分（引数解析、設定ファイル）。単体テストからも使う。
 libcore = static_library('miharashi-core',
+  'src/audio.c',
   'src/options.c',
   'src/origin.c',
   'src/settings.c',
