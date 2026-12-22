@@ -1,0 +1,13 @@
+[Unit]
+Description=miharashi first boot setup
+ConditionPathExists=/boot/firmware/miharashi/firstboot.sh
+RequiresMountsFor=/boot/firmware
+After=multi-user.target cloud-final.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /boot/firmware/miharashi/firstboot.sh
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target

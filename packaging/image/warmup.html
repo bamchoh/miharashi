@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><body style="background:#111;color:#eee;font:32px sans-serif;padding:40px">初回設定中です。電源を切らないでください。
+<script>
+// 無音を再生して、音声の部品の検索結果を保存させる(読み取り専用にした後は保存できないため)
+const n=48000*4,b=new DataView(new ArrayBuffer(44+n)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+w(0,'RIFF');b.setUint32(4,36+n,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,2,true);
+b.setUint32(24,48000,true);b.setUint32(28,192000,true);b.setUint16(32,4,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n,true);
+const a=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));a.loop=true;a.play();
+</script>
