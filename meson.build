@@ -33,6 +33,7 @@ libcore = static_library('miharashi-core',
   'src/options.c',
   'src/origin.c',
   'src/settings.c',
+  'src/token.c',
   'src/watchdog.c',
   include_directories: config_inc,
   dependencies: [glib_dep, gio_dep, toml_dep],
@@ -50,6 +51,7 @@ wpe_platform_dep = dependency('wpe-platform-2.0', version: wpe_version, required
 
 have_launcher = wpe_webkit_dep.found() and wpe_platform_dep.found()
 if have_launcher
+  soup_dep = dependency('libsoup-3.0', version: '>= 3.2')
   keypad_js = custom_target('keypad-js',
     input: 'src/keypad.js',
     output: 'keypad-js.h',
@@ -57,9 +59,9 @@ if have_launcher
   )
   # ページに組み込む部分。結合テストからも使う。
   libpage = static_library('miharashi-page', 
-    'src/keypad.c', 'src/platform.c', 'src/recover.c', 'src/restrict.c', keypad_js,
-    dependencies: [core_dep, wpe_webkit_dep, wpe_platform_dep])
-  page_dep = declare_dependency(link_with: libpage, dependencies: [core_dep, wpe_webkit_dep])
+    'src/admin.c', 'src/keypad.c', 'src/platform.c', 'src/recover.c', 'src/restrict.c', keypad_js,
+    dependencies: [core_dep, soup_dep, wpe_webkit_dep, wpe_platform_dep])
+  page_dep = declare_dependency(link_with: libpage, dependencies: [core_dep, soup_dep, wpe_webkit_dep])
 
   executable('miharashi',
     'src/main.c',

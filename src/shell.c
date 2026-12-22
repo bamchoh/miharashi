@@ -3,6 +3,7 @@
 
 #include <wpe/webkit.h>
 
+#include "admin.h"
 #include "keypad.h"
 #include "platform.h"
 #include "recover.h"
@@ -52,6 +53,7 @@ MhShell *mh_shell_new(const char *url, const MhOptions *options, const MhSetting
 
     g_message("表示します: %s", url);
     mh_recover_start(shell->web_view, url, settings);
+    mh_admin_start(shell->web_view, settings);
     return shell;
 }
 

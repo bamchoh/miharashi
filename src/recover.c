@@ -220,13 +220,51 @@ static void on_input(gpointer data)
     r->idle_timer = g_timeout_add_seconds(r->idle_sec, on_idle, r);
 }
 
+/* 「http://a」と「http://a/」を同じとみなせるように、WebKit と同じ形にそろえる。 */
+static char *normalize(const char *url)
+{
+    g_autoptr(GUri) uri = g_uri_parse(url, G_URI_FLAGS_ENCODED | G_URI_FLAGS_SCHEME_NORMALIZE, NULL);
+    return uri ? g_uri_to_string(uri) : g_strdup(url);
+}
+
+static Recover *recover_of(WebKitWebView *web_view)
+{
+    return g_object_get_data(G_OBJECT(web_view), "mh-recover");
+}
+
+void mh_recover_open(WebKitWebView *web_view, const char *url)
+{
+    Recover *r = recover_of(web_view);
+    g_free(r->start_url);
+    r->start_url = normalize(url);
+    load_start(r);
+}
+
+void mh_recover_reload(WebKitWebView *web_view)
+{
+    Recover *r = recover_of(web_view);
+    if (mh_recover_is_failing(web_view))
+        load_start(r);
+    else
+        webkit_web_view_reload_bypass_cache(web_view);
+}
+
+const char *mh_recover_get_url(WebKitWebView *web_view)
+{
+    return recover_of(web_view)->start_url;
+}
+
+gboolean mh_recover_is_failing(WebKitWebView *web_view)
+{
+    Recover *r = recover_of(web_view);
+    return r->error_shown || r->error_loading;
+}
+
 void mh_recover_start(WebKitWebView *web_view, const char *start_url, const MhSettings *settings)
 {
     Recover *r = g_new0(Recover, 1);
     r->web_view = web_view;
-    /* 「http://a」と「http://a/」を同じとみなせるように、WebKit と同じ形にそろえる。 */
-    g_autoptr(GUri) uri = g_uri_parse(start_url, G_URI_FLAGS_ENCODED | G_URI_FLAGS_SCHEME_NORMALIZE, NULL);
-    r->start_url = uri ? g_uri_to_string(uri) : g_strdup(start_url);
+    r->start_url = normalize(start_url);
     r->retry_sec = settings->retry_interval_sec;
     r->idle_sec = settings->idle_timeout_sec;
     r->response_sec = settings->response_timeout_sec;

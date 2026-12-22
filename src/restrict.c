@@ -74,3 +74,9 @@ void mh_restrict_install(WebKitWebView *web_view, const char *start_url, const M
         webkit_user_style_sheet_unref(sheet);
     }
 }
+
+gboolean mh_restrict_allows(WebKitWebView *web_view, const char *url)
+{
+    Policy *policy = g_object_get_data(G_OBJECT(web_view), "mh-policy");
+    return mh_origin_is_allowed(url, policy->start_url, (const char *const *)policy->allowed);
+}

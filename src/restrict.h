@@ -10,4 +10,7 @@ G_BEGIN_DECLS
 /* 設定に応じた制限を組み込む。ページを読み込む前に呼ぶ。 */
 void mh_restrict_install(WebKitWebView *web_view, const char *start_url, const MhSettings *settings);
 
+/* 設定に照らして、url へ移ってよいか。 */
+gboolean mh_restrict_allows(WebKitWebView *web_view, const char *url);
+
 G_END_DECLS

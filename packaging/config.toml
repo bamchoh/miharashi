@@ -29,3 +29,9 @@ response_timeout_sec = 30
 
 # 操作がないままこの秒数が過ぎると url に戻る (5 以上。0 で無効)
 idle_timeout_sec = 0
+
+# 管理 API (URL の変更、再読み込み、スクリーンショット)。使うときだけ # を外す。
+# 先にトークンのファイルを作る。手順と注意は README を参照。
+# [admin]
+# listen = "0.0.0.0:8800"
+# token_file = "/etc/miharashi/admin.token"
