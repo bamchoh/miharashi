@@ -39,12 +39,6 @@ static void receive(GSocket *socket)
     g_assert_cmpstr(buffer, ==, "WATCHDOG=1");
 }
 
-static gboolean quit(gpointer loop)
-{
-    g_main_loop_quit(loop);
-    return G_SOURCE_REMOVE;
-}
-
 static void test_notifies(void)
 {
     g_autofree char *dir = g_dir_make_tmp("miharashi-XXXXXX", NULL);
@@ -58,11 +52,15 @@ static void test_notifies(void)
     set_env("3000000", pid, path);
     g_assert_cmpuint(mh_watchdog_start(), ==, 1);
     receive(server); /* すぐに 1 回 */
-    g_autoptr(GMainLoop) loop = g_main_loop_new(NULL, FALSE);
-    g_timeout_add(2300, quit, loop);
-    g_main_loop_run(loop);
-    receive(server); /* その後も続けて */
-    receive(server);
+    /* その後も続けて届く。秒単位のタイマーはずれるので、時間を決めずに待つ */
+    for (int i = 0; i < 2; i++) {
+        gint64 limit = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
+        while (!g_socket_condition_check(server, G_IO_IN) && g_get_monotonic_time() < limit) {
+            g_main_context_iteration(NULL, FALSE);
+            g_usleep(20000);
+        }
+        receive(server);
+    }
     g_unlink(path);
     g_rmdir(dir);
 }
