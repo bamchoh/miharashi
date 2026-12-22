@@ -3,11 +3,7 @@
  * ヘッドレスの WebKit に本物のタッチ・マウスイベントを送り、ページから見える結果を確かめる。
  * キーパッドは閉じた Shadow DOM にあるので、キーの位置は popover の位置と配置から求める。
  */
-#include <glib.h>
-#include <wpe/webkit.h>
-#include <wpe/wpe-platform.h>
-
-#include "keypad.h"
+#include "page-fixture.h"
 
 #define SYNC "<script>window.log=[];" \
     "for(const t of ['input','change','submit','keydown'])addEventListener(t,e=>{" \
@@ -26,118 +22,20 @@
     "<input class=spot style='left:40px;top:670px' id=low inputmode=decimal maxlength=3>" \
     "<input class=spot style='left:400px;top:670px' id=ro inputmode=decimal readonly value=1>" \
     "<input class=spot style='left:1150px;top:300px' id=side type=number value=7>" \
+    "<input class=spot style='left:640px;top:340px' id=mail type=email>" \
+    "<textarea class=spot style='left:640px;top:600px' id=area></textarea>" \
+    "<p class=spot style='left:40px;top:340px' id=edit contenteditable></p>" \
     "<dialog id=dlg><input id=inner type=number value=3></dialog>"
-
-typedef struct {
-    GMainLoop *loop;
-    WebKitWebView *web_view;
-    WPEView *view;
-    char *result;
-    guint32 time;
-} Fixture;
-
-static gboolean quit(gpointer loop)
-{
-    g_main_loop_quit(loop);
-    return G_SOURCE_REMOVE;
-}
-
-static void wait_ms(Fixture *f, guint ms)
-{
-    g_timeout_add(ms, quit, f->loop);
-    g_main_loop_run(f->loop);
-}
-
-static void on_js(GObject *object, GAsyncResult *result, gpointer data)
-{
-    Fixture *f = data;
-    g_autoptr(GError) error = NULL;
-    g_autoptr(JSCValue) value = webkit_web_view_evaluate_javascript_finish(WEBKIT_WEB_VIEW(object), result, &error);
-    g_assert_no_error(error);
-    f->result = jsc_value_to_string(value);
-    g_main_loop_quit(f->loop);
-}
-
-static char *js(Fixture *f, const char *script)
-{
-    webkit_web_view_evaluate_javascript(f->web_view, script, -1, NULL, NULL, NULL, on_js, f);
-    g_main_loop_run(f->loop);
-    return g_steal_pointer(&f->result);
-}
-
-#define assert_js(f, script, expected) G_STMT_START { \
-        g_autofree char *js_result = js(f, script); \
-        g_assert_cmpstr(js_result, ==, expected); \
-    } G_STMT_END
-
-static void on_load(WebKitWebView *web_view, WebKitLoadEvent event, Fixture *f)
-{
-    (void)web_view;
-    if (event == WEBKIT_LOAD_FINISHED)
-        g_main_loop_quit(f->loop);
-}
 
 #define STRICT_CSP 0x100 /* HMI が style-src 'none' を指定している場合 */
 
 static void setup(Fixture *f, gconstpointer data)
 {
     int flags = GPOINTER_TO_INT(data);
-    f->loop = g_main_loop_new(NULL, FALSE);
-    g_autoptr(WebKitNetworkSession) session = webkit_network_session_new_ephemeral();
-    f->web_view = g_object_new(WEBKIT_TYPE_WEB_VIEW, "display", wpe_display_get_default(),
-                               "network-session", session,
-                               "default-content-security-policy",
-                               flags & STRICT_CSP ? "style-src 'none'" : NULL, NULL);
-    f->view = webkit_web_view_get_wpe_view(f->web_view);
-    wpe_toplevel_resize(wpe_view_get_toplevel(f->view), 1280, 720);
-    wpe_view_focus_in(f->view);
-    mh_keypad_install(f->web_view, flags & 0xff);
-    gulong id = g_signal_connect(f->web_view, "load-changed", G_CALLBACK(on_load), f);
-    webkit_web_view_load_html(f->web_view, PAGE, "http://localhost/");
-    g_main_loop_run(f->loop);
-    g_signal_handler_disconnect(f->web_view, id);
-    wait_ms(f, 200);
-    f->time = 1000;
-}
-
-static void teardown(Fixture *f, gconstpointer mode)
-{
-    (void)mode;
-    g_clear_object(&f->web_view);
-    g_main_loop_unref(f->loop);
-}
-
-static void send(Fixture *f, WPEEvent *event)
-{
-    wpe_view_event(f->view, event);
-    wpe_event_unref(event);
-}
-
-static void tap(Fixture *f, double x, double y)
-{
-    send(f, wpe_event_touch_new(WPE_EVENT_TOUCH_DOWN, f->view, WPE_INPUT_SOURCE_TOUCHSCREEN, f->time += 400, 0, 1, x, y));
-    wait_ms(f, 40);
-    send(f, wpe_event_touch_new(WPE_EVENT_TOUCH_UP, f->view, WPE_INPUT_SOURCE_TOUCHSCREEN, f->time += 40, 0, 1, x, y));
-    wait_ms(f, 160);
-}
-
-static void click(Fixture *f, double x, double y)
-{
-    send(f, wpe_event_pointer_button_new(WPE_EVENT_POINTER_DOWN, f->view, WPE_INPUT_SOURCE_MOUSE, f->time += 400, 0, 1, x, y, 1));
-    wait_ms(f, 40);
-    send(f, wpe_event_pointer_button_new(WPE_EVENT_POINTER_UP, f->view, WPE_INPUT_SOURCE_MOUSE, f->time += 40, 0, 1, x, y, 0));
-    wait_ms(f, 160);
-}
-
-/* id の欄の中央を触る */
-static void at(Fixture *f, const char *id, void (*action)(Fixture *, double, double))
-{
-    g_autofree char *script = g_strdup_printf(
-        "(()=>{const r=document.getElementById('%s').getBoundingClientRect();return (r.left+r.width/2)+' '+(r.top+r.height/2)})()", id);
-    g_autofree char *where = js(f, script);
-    char *end;
-    double x = g_ascii_strtod(where, &end);
-    action(f, x, g_ascii_strtod(end, NULL));
+    MhSettings settings;
+    mh_settings_init(&settings);
+    settings.keypad = flags & 0xff;
+    page_open(f, PAGE, &settings, flags & STRICT_CSP ? "style-src 'none'" : NULL);
 }
 
 /* keys の 1 文字ずつがキー。< は後退、C はクリア、- は符号、X は閉じる、E は確定 */
@@ -152,6 +50,37 @@ static void press(Fixture *f, const char *keys, void (*action)(Fixture *, double
         char *end;
         double x = g_ascii_strtod(where, &end), y = g_ascii_strtod(end, NULL);
         action(f, x + 13 + (i % 4) * 84 + 38, y + 13 + (i / 4) * 72 + 32);
+    }
+}
+
+/* 英数字キーボードの、row 段目（0 から）の左から col（20 分割）の位置を押す */
+static void key_at(Fixture *f, int row, double col)
+{
+    g_autofree char *where = js(f, "(()=>{const r=P().getBoundingClientRect();return r.left+' '+r.top+' '+r.width})()");
+    char *end;
+    double x = g_ascii_strtod(where, &end), y = g_ascii_strtod(end, &end), w = g_ascii_strtod(end, NULL);
+    tap(f, x + 13 + (w - 26) * col / 20, y + 13 + row * 64 + 28);
+}
+
+#define KEY_SHIFT 3, 1.5
+#define KEY_BACK 3, 18.5
+#define KEY_SYMBOLS 4, 1.5
+#define KEY_EXTRA 4, 4
+#define KEY_SPACE 4, 8
+#define KEY_CLOSE 4, 14.5
+#define KEY_ENTER 4, 18
+
+/* 英小文字か数字を 1 つずつ押す */
+static void type_keys(Fixture *f, const char *keys)
+{
+    static const char *const rows[] = { "1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm" };
+    static const double left[] = { 0, 0, 1, 3 };
+    for (; *keys; keys++) {
+        for (int i = 0; i < 4; i++) {
+            const char *found = strchr(rows[i], *keys);
+            if (found)
+                key_at(f, i, left[i] + 2 * (found - rows[i]) + 1);
+        }
     }
 }
 
@@ -240,8 +169,6 @@ static void test_other_fields(Fixture *f, gconstpointer d)
 {
     at(f, "num", tap);
     assert_js(f, SHOWN, "true");
-    at(f, "text", tap); /* 文字の欄に移ったら閉じる（英数字は今後対応） */
-    assert_js(f, SHOWN, "false");
     at(f, "ro", tap);
     assert_js(f, SHOWN, "false");
     at(f, "num", tap);
@@ -254,9 +181,86 @@ static void test_other_fields(Fixture *f, gconstpointer d)
     assert_js(f, SHOWN, "false");
 }
 
+static void test_text(Fixture *f, gconstpointer d)
+{
+    at(f, "text", tap);
+    assert_js(f, SHOWN, "true");
+    js(f, "document.activeElement.setSelectionRange(3,3)");
+    type_keys(f, "q7"); /* 文字の欄は置き換えずに続きから入る */
+    assert_js(f, VALUE("text"), "abcq7");
+    key_at(f, KEY_SHIFT); /* 1 回: 次の 1 文字だけ大文字 */
+    type_keys(f, "am");
+    key_at(f, KEY_SPACE);
+    key_at(f, KEY_SHIFT);
+    key_at(f, KEY_SHIFT); /* 2 回: 大文字に固定 */
+    type_keys(f, "lz");
+    key_at(f, KEY_SHIFT);
+    type_keys(f, "p");
+    assert_js(f, VALUE("text"), "abcq7Am LZp");
+    key_at(f, KEY_BACK);
+    key_at(f, KEY_SYMBOLS);
+    key_at(f, 1, 1);  /* @ */
+    key_at(f, 2, 16); /* \ */
+    key_at(f, KEY_SHIFT);
+    key_at(f, 3, 8);  /* < */
+    assert_js(f, VALUE("text"), "abcq7Am LZ@\\<");
+    key_at(f, KEY_SYMBOLS);
+    type_keys(f, "k");
+    assert_js(f, "log=[],''", "");
+    key_at(f, KEY_ENTER);
+    assert_js(f, VALUE("text"), "abcq7Am LZ@\\<k");
+    assert_js(f, "log.join()", "keydown:text,change:text");
+    assert_js(f, SHOWN, "false");
+}
+
+static void test_text_kinds(Fixture *f, gconstpointer d)
+{
+    at(f, "mail", tap);
+    type_keys(f, "a");
+    key_at(f, KEY_EXTRA);
+    type_keys(f, "b");
+    assert_js(f, VALUE("mail"), "a@b");
+    key_at(f, KEY_CLOSE); /* キーボードが次の欄に重なっているので閉じる */
+
+    at(f, "area", tap);
+    type_keys(f, "x");
+    key_at(f, KEY_ENTER); /* 複数行の欄では改行し、開いたまま */
+    type_keys(f, "y");
+    assert_js(f, "JSON.stringify(" VALUE("area") ")", "\"x\\ny\"");
+    assert_js(f, SHOWN, "true");
+    key_at(f, KEY_CLOSE);
+    assert_js(f, SHOWN, "false");
+
+    at(f, "edit", tap);
+    type_keys(f, "ok");
+    assert_js(f, "document.getElementById('edit').textContent", "ok");
+    at(f, "num", tap); /* 数値の欄に移るとテンキーに変わる */
+    press(f, "8", tap);
+    assert_js(f, VALUE("num"), "8");
+}
+
+static void test_hold_backspace(Fixture *f, gconstpointer d)
+{
+    js(f, "document.getElementById('text').value='0123456789'");
+    at(f, "text", tap);
+    js(f, "document.activeElement.setSelectionRange(10,10)");
+    g_autofree char *where = js(f, "(()=>{const r=P().getBoundingClientRect();return (r.right-50)+' '+(r.top+13+3*64+28)})()");
+    char *end;
+    double x = g_ascii_strtod(where, &end), y = g_ascii_strtod(end, NULL);
+    send(f, wpe_event_touch_new(WPE_EVENT_TOUCH_DOWN, f->view, WPE_INPUT_SOURCE_TOUCHSCREEN, f->time += 400, 0, 1, x, y));
+    wait_ms(f, 900);
+    send(f, wpe_event_touch_new(WPE_EVENT_TOUCH_UP, f->view, WPE_INPUT_SOURCE_TOUCHSCREEN, f->time += 900, 0, 1, x, y));
+    wait_ms(f, 100);
+    g_autofree char *left = js(f, VALUE("text"));
+    g_assert_cmpuint(strlen(left), <, 8); /* 押し続けて 3 文字以上消えた */
+    g_assert_cmpuint(strlen(left), >, 0);
+    wait_ms(f, 300);
+    assert_js(f, VALUE("text"), left); /* 離したら止まる */
+}
+
 static void test_never_covers_field(Fixture *f, gconstpointer d)
 {
-    static const char *const ids[] = { "num", "int", "typed", "low", "side" };
+    static const char *const ids[] = { "num", "int", "typed", "low", "side", "text", "mail", "area", "edit" };
     for (gsize i = 0; i < G_N_ELEMENTS(ids); i++) {
         at(f, ids[i], tap);
         assert_js(f, "(()=>{const a=P().getBoundingClientRect(),b=document.activeElement.getBoundingClientRect();"
@@ -304,6 +308,9 @@ int main(int argc, char **argv)
     ADD("number-type", MH_KEYPAD_AUTO, test_number_type);
     ADD("integer-and-limits", MH_KEYPAD_AUTO, test_integer_and_limits);
     ADD("other-fields", MH_KEYPAD_AUTO, test_other_fields);
+    ADD("text", MH_KEYPAD_AUTO, test_text);
+    ADD("text-kinds", MH_KEYPAD_AUTO, test_text_kinds);
+    ADD("hold-backspace", MH_KEYPAD_AUTO, test_hold_backspace);
     ADD("never-covers-field", MH_KEYPAD_AUTO, test_never_covers_field);
     ADD("modal-dialog", MH_KEYPAD_AUTO, test_modal_dialog);
     ADD("strict-csp", MH_KEYPAD_AUTO | STRICT_CSP, test_strict_csp);

@@ -8,13 +8,14 @@ WPE WebKit 専用のキオスクブラウザです。組み込み機器（Raspbe
 
 - コマンドラインで受け取った URL を 1 つ表示する（`http` / `https` / `file` のみ）
 - 設定ファイル（TOML）を読み込む
-- 数値の入力欄に触れると、内蔵のテンキーを出す
+- 入力欄に触れると、内蔵のテンキーか英数字キーボードを出す
+- 許可したサイト以外への移動を止め、右クリックメニューと文字の選択を無効にする
 - 起動時に全画面にする（`--windowed` で開発用にウィンドウ表示）
 - 表示バックエンドを `--display` で選ぶ（`auto` / `wayland` / `drm` / `headless`）
 - Raspberry Pi 4 で、電源を入れると自動で HMI を全画面表示する（systemd）
 - `SIGINT` / `SIGTERM`、ディスプレイ切断、ページの `window.close()` で終了する
 
-オリジン制限、画面回転、英数字キーボード、エラー画面と再試行、自動復旧はこれから入れます。
+エラー画面と再試行、自動復旧、管理 API は M4 で入れます。画面の回転は、WPE WebKit 2.54 に機能がないため未対応です。
 
 ## 必要なもの
 
@@ -73,20 +74,31 @@ PC の Wayland デスクトップ上で試す場合:
 
 ```toml
 url = "http://hmi.local:8080/"
-keypad = "auto"    # auto / always / off
+allowed_origins = ["http://camera.local"]
+zoom = 1.0
+hide_cursor = false
+text_selection = false
+keypad = "auto"
 ```
 
-| `keypad` | テンキーを出すとき |
-| --- | --- |
-| `auto`（既定） | タッチで数値の欄に触れたとき |
-| `always` | マウスやキーボードで数値の欄に移ったときも |
-| `off` | 出さない |
+| 項目 | 既定 | 内容 |
+| --- | --- | --- |
+| `url` | （必須） | 表示する URL |
+| `allowed_origins` | `[]` | `url` と同じサイトのほかに移動を許可するサイト。`http://ホスト名:ポート` の形で書く。`["*"]` で `http` / `https` をすべて許可 |
+| `zoom` | `1.0` | 表示倍率（0.25〜5.0） |
+| `hide_cursor` | `false` | マウスカーソルを隠す |
+| `text_selection` | `false` | 入力欄以外の文字を選択できるようにする |
+| `keypad` | `"auto"` | `auto`: タッチで触れたとき / `always`: マウスやキーボードで移ったときも / `off`: 出さない |
 
-テンキーが出るのは、`type="number"`、`type="tel"`、または `inputmode` が `decimal` / `numeric` / `tel` の入力欄です。
+`allowed_origins` は iframe の中のページにも適用します。画像やスクリプト、通信（fetch など）は制限しません。止めた移動はログに残るので、必要なサイトは `journalctl -u miharashi` で確認できます。新しいウィンドウを開くリンクは、同じ画面で開きます。
+
+### 内蔵キーパッド
+
+`type="number"`、`type="tel"`、または `inputmode` が `decimal` / `numeric` / `tel` の入力欄ではテンキー、そのほかの文字の欄では英数字キーボードを出します。日本語入力（かな漢字変換）には対応していません。
 
 - `inputmode="numeric"` では小数点、`min` が 0 以上なら符号のキーを無効にします。
 - `inputmode="none"` の欄には出しません。HMI が独自のキーパッドを持つ場合に使います。
-- 「確定」は Enter キーと同じです。`keydown` を HMI に知らせ、止められなければフォームを送信します。
+- 「確定」は Enter キーと同じです。`keydown` を HMI に知らせ、止められなければフォームを送信します。複数行の欄では「改行」になります。
 
 ## Raspberry Pi 4 への導入
 
@@ -118,12 +130,13 @@ sudo systemctl enable --now miharashi
 | `src/main.c` | 起動、シグナル処理、メインループ |
 | `src/options.c` | コマンドライン引数の解析と URL の検証（WPE に依存しない） |
 | `src/settings.c` | 設定ファイルの読み込みと検証（WPE に依存しない） |
-| `src/keypad.c` `src/keypad.js` | 内蔵テンキー |
+| `src/keypad.c` `src/keypad.js` | 内蔵キーパッド（テンキーと英数字キーボード） |
+| `src/restrict.c` `src/origin.c` | 移動先・メニュー・選択などの制限と、許可するサイトの判定 |
 | `src/shell.c` | WebView を作って URL を読み込むシェル |
 | `src/platform.c` | WPEPlatform API の薄いラッパー。`wpe_*` の呼び出しはここに閉じ込める |
 | `scripts/` | WPE WebKit と本体のビルド、デモの起動 |
 | `scripts/pi/` | Pi 4 向けのクロスビルドと deb の作成 |
 | `packaging/` | systemd ユニット、設定の初期値、deb のスクリプト |
 | `demo/` | 模擬データを出すデモ HMI サーバー（認証なし。テスト専用） |
-| `tests/` | 単体テストと、ヘッドレスの WebKit を使うテンキーのテスト（GLib の GTest） |
+| `tests/` | 単体テストと、ヘッドレスの WebKit を使うキーパッドと制限のテスト（GLib の GTest） |
 | `third_party/` | 取り込んだライブラリ（TOML パーサ tomlc17） |
