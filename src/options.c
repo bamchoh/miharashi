@@ -75,23 +75,26 @@ gboolean mh_options_parse(int argc, char **argv, MhOptions *out,
     gboolean windowed = FALSE;
     gboolean version = FALSE;
     g_autofree char *display = NULL;
+    g_autofree char *config = NULL;
     g_auto(GStrv) rest = NULL;
 
     const GOptionEntry entries[] = {
+        { "config", 'c', 0, G_OPTION_ARG_FILENAME, &config,
+          "設定ファイル（TOML）。URL の指定はコマンドラインを優先する", "FILE" },
         { "windowed", 'w', 0, G_OPTION_ARG_NONE, &windowed,
           "全画面にせずウィンドウで表示する（開発用）", NULL },
         { "display", 'd', 0, G_OPTION_ARG_STRING, &display,
           "表示バックエンド: auto / wayland / drm / headless（既定: auto）", "KIND" },
         { "version", 'V', 0, G_OPTION_ARG_NONE, &version,
           "バージョンを表示して終了する", NULL },
-        { G_OPTION_REMAINING, 0, 0, G_OPTION_ARG_STRING_ARRAY, &rest, NULL, "URL" },
+        { G_OPTION_REMAINING, 0, 0, G_OPTION_ARG_STRING_ARRAY, &rest, NULL, NULL },
         { NULL }
     };
 
     *exit_now = FALSE;
     memset(out, 0, sizeof(*out));
 
-    g_autoptr(GOptionContext) context = g_option_context_new("URL");
+    g_autoptr(GOptionContext) context = g_option_context_new("[URL]");
     g_option_context_set_summary(context, "URL を 1 つだけ全画面で表示し続ける WPE WebKit キオスク");
     g_option_context_add_main_entries(context, entries, NULL);
 
@@ -109,9 +112,9 @@ gboolean mh_options_parse(int argc, char **argv, MhOptions *out,
     }
 
     guint n_rest = rest ? g_strv_length(rest) : 0;
-    if (n_rest == 0) {
+    if (n_rest == 0 && !config) {
         g_set_error_literal(error, MH_OPTIONS_ERROR, MH_OPTIONS_ERROR_NO_URL,
-                            "表示する URL を指定してください（例: miharashi http://hmi.local:8080/）");
+                            "表示する URL か --config を指定してください（例: miharashi http://hmi.local:8080/）");
         return FALSE;
     }
     if (n_rest > 1) {
@@ -124,10 +127,11 @@ gboolean mh_options_parse(int argc, char **argv, MhOptions *out,
     if (display && !parse_display(display, &kind, error))
         return FALSE;
 
-    if (!mh_url_is_acceptable(rest[0], error))
+    if (n_rest == 1 && !mh_url_is_acceptable(rest[0], error))
         return FALSE;
 
-    out->url = g_strdup(rest[0]);
+    out->url = n_rest == 1 ? g_strdup(rest[0]) : NULL;
+    out->config = g_steal_pointer(&config);
     out->windowed = windowed;
     out->display = kind;
     return TRUE;
@@ -136,4 +140,5 @@ gboolean mh_options_parse(int argc, char **argv, MhOptions *out,
 void mh_options_clear(MhOptions *options)
 {
     g_clear_pointer(&options->url, g_free);
+    g_clear_pointer(&options->config, g_free);
 }

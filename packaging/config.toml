@@ -1,0 +1,10 @@
+# miharashi の設定。変更後: sudo systemctl restart miharashi
+
+# 表示する URL (http / https / file)
+url = "http://127.0.0.1:8080/"
+
+# 数値の入力欄で出すテンキー
+#   auto   タッチで触れたときだけ出す
+#   always マウスやキーボードで欄に移ったときも出す
+#   off    出さない
+keypad = "auto"

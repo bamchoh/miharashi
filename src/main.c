@@ -1,10 +1,11 @@
-/* miharashi - WPE WebKit 専用キオスクブラウザ（M1: 最小ランチャー） */
+/* miharashi - WPE WebKit 専用キオスクブラウザ */
 #include <glib-unix.h>
 #include <glib.h>
 #include <locale.h>
 #include <signal.h>
 
 #include "options.h"
+#include "settings.h"
 #include "shell.h"
 
 static gboolean on_quit_signal(gpointer user_data)
@@ -30,19 +31,35 @@ int main(int argc, char **argv)
     if (exit_now)
         return 0;
 
+    MhSettings settings;
+    mh_settings_init(&settings);
+    if (options.config && !mh_settings_load(options.config, &settings, &error)) {
+        g_printerr("miharashi: %s\n", error->message);
+        mh_options_clear(&options);
+        return 2;
+    }
+    const char *url = options.url ? options.url : settings.url;
+    if (!url) {
+        g_printerr("miharashi: 設定ファイルに url がありません: %s\n", options.config);
+        mh_options_clear(&options);
+        return 2;
+    }
+
     g_autoptr(GMainLoop) loop = g_main_loop_new(NULL, FALSE);
     g_unix_signal_add(SIGINT, on_quit_signal, loop);
     g_unix_signal_add(SIGTERM, on_quit_signal, loop);
 
-    g_autoptr(MhShell) shell = mh_shell_new(&options, loop, &error);
+    g_autoptr(MhShell) shell = mh_shell_new(url, &options, &settings, loop, &error);
     if (!shell) {
         g_printerr("miharashi: %s\n", error->message);
+        mh_settings_clear(&settings);
         mh_options_clear(&options);
         return 1;
     }
 
     g_main_loop_run(loop);
 
+    mh_settings_clear(&settings);
     mh_options_clear(&options);
     return 0;
 }

@@ -16,7 +16,8 @@ typedef enum {
 } MhDisplayKind;
 
 typedef struct {
-    char *url;             /* 表示する URL（http / https / file） */
+    char *url;             /* 表示する URL（http / https / file）。省略時は NULL */
+    char *config;          /* 設定ファイルのパス。省略時は NULL */
     gboolean windowed;     /* TRUE なら全画面にしない（開発用） */
     MhDisplayKind display; /* 使う WPEPlatform のバックエンド */
 } MhOptions;

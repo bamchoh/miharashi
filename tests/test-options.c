@@ -54,6 +54,27 @@ static void test_short_options(void)
     mh_options_clear(&o);
 }
 
+static void test_config(void)
+{
+    const char *args[] = { "miharashi", "--config=/etc/miharashi/config.toml", NULL };
+    const char *both[] = { "miharashi", "-c", "a.toml", "http://a/", NULL };
+    MhOptions o;
+    gboolean exit_now;
+    g_autoptr(GError) error = NULL;
+
+    g_assert_true(parse(args, &o, &exit_now, &error));
+    g_assert_no_error(error);
+    g_assert_null(o.url);
+    g_assert_cmpstr(o.config, ==, "/etc/miharashi/config.toml");
+    mh_options_clear(&o);
+    g_assert_null(o.config);
+
+    g_assert_true(parse(both, &o, &exit_now, &error));
+    g_assert_cmpstr(o.url, ==, "http://a/");
+    g_assert_cmpstr(o.config, ==, "a.toml");
+    mh_options_clear(&o);
+}
+
 static void expect_error(const char *const *args, int code)
 {
     MhOptions o;
@@ -143,6 +164,7 @@ int main(int argc, char **argv)
     g_test_add_func("/options/url-only", test_url_only);
     g_test_add_func("/options/all-options", test_all_options);
     g_test_add_func("/options/short-options", test_short_options);
+    g_test_add_func("/options/config", test_config);
     g_test_add_func("/options/no-url", test_no_url);
     g_test_add_func("/options/too-many-urls", test_too_many_urls);
     g_test_add_func("/options/bad-display", test_bad_display);

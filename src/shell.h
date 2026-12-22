@@ -4,14 +4,16 @@
 #include <glib.h>
 
 #include "options.h"
+#include "settings.h"
 
 G_BEGIN_DECLS
 
 typedef struct _MhShell MhShell;
 
-/* WebView を作って URL の読み込みを始める。
+/* WebView を作って url の読み込みを始める。
  * ディスプレイ切断やビューのクローズで loop を止める。 */
-MhShell *mh_shell_new(const MhOptions *options, GMainLoop *loop, GError **error);
+MhShell *mh_shell_new(const char *url, const MhOptions *options, const MhSettings *settings,
+                      GMainLoop *loop, GError **error);
 void mh_shell_free(MhShell *shell);
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(MhShell, mh_shell_free)
