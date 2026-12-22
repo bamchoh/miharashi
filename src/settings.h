@@ -15,6 +15,12 @@ typedef enum {
     MH_KEYPAD_OFF,      /* 出さない */
 } MhKeypadMode;
 
+/* 音声の出力先 */
+typedef enum {
+    MH_AUDIO_HDMI = 0,
+    MH_AUDIO_HEADPHONES, /* 3.5mm の端子 */
+} MhAudioOutput;
+
 typedef struct {
     char *url; /* 表示する URL。設定になければ NULL */
     GStrv allowed_origins; /* 移動を許可するオリジン。なければ NULL（url と同じオリジンだけ） */
@@ -22,6 +28,7 @@ typedef struct {
     gboolean hide_cursor;
     gboolean text_selection; /* 入力欄以外の文字を選択できるか */
     MhKeypadMode keypad;
+    MhAudioOutput audio_output;
     guint retry_interval_sec;   /* 表示できないときに再試行する間隔 */
     guint idle_timeout_sec;     /* 操作がないとき最初の画面に戻るまで。0 なら戻らない */
     guint response_timeout_sec; /* サーバーやページの応答を待つ時間。0 なら監視しない */

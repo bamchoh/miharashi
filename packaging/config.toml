@@ -21,6 +21,9 @@ text_selection = false
 #   off    出さない
 keypad = "auto"
 
+# 音声の出力先: hdmi / headphones (3.5mm の端子)
+audio_output = "hdmi"
+
 # 表示できないときに再試行する間隔 (秒)
 retry_interval_sec = 10
 

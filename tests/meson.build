@@ -5,6 +5,7 @@ test_options = executable('test-options',
 test('options', test_options, protocol: 'tap', env: ['G_TEST_SRCDIR=' + meson.current_source_dir()])
 test('settings', executable('test-settings', 'test-settings.c', dependencies: core_dep), protocol: 'tap')
 test('watchdog', executable('test-watchdog', 'test-watchdog.c', dependencies: core_dep), protocol: 'tap')
+test('audio', executable('test-audio', 'test-audio.c', dependencies: core_dep), protocol: 'tap')
 test('token', executable('test-token', 'test-token.c', dependencies: core_dep), protocol: 'tap')
 test('origin', executable('test-origin', 'test-origin.c', dependencies: core_dep), protocol: 'tap')
 

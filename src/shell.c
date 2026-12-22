@@ -38,7 +38,8 @@ MhShell *mh_shell_new(const char *url, const MhOptions *options, const MhSetting
     MhShell *shell = g_new0(MhShell, 1);
     shell->loop = g_main_loop_ref(loop);
     /* "display" を渡さないので、WebKit は wpe_display_get_default() を使う。 */
-    shell->web_view = WEBKIT_WEB_VIEW(g_object_new(WEBKIT_TYPE_WEB_VIEW, NULL));
+    g_autoptr(WebKitWebsitePolicies) policies = mh_restrict_policies_new();
+    shell->web_view = WEBKIT_WEB_VIEW(g_object_new(WEBKIT_TYPE_WEB_VIEW, "website-policies", policies, NULL));
 
     if (!mh_platform_setup_view(shell->web_view, !options->windowed,
                                 G_CALLBACK(quit_loop), shell, error)) {
