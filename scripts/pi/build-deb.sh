@@ -3,6 +3,7 @@
 # (先に scripts/pi/build-wpe.sh が必要)
 set -eu
 umask 022
+unset PKG_CONFIG_PATH PKG_CONFIG_LIBDIR # PC 用の設定が混ざらないようにする
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 PI=$ROOT/.wpe/pi
 SYSROOT=$PI/sysroot

@@ -16,6 +16,10 @@ typedef enum {
 
 typedef struct {
     char *url; /* 表示する URL。設定になければ NULL */
+    GStrv allowed_origins; /* 移動を許可するオリジン。なければ NULL（url と同じオリジンだけ） */
+    double zoom;            /* 表示倍率 */
+    gboolean hide_cursor;
+    gboolean text_selection; /* 入力欄以外の文字を選択できるか */
     MhKeypadMode keypad;
 } MhSettings;
 

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "options.h"
+#include "origin.h"
 #include "tomlc17.h"
 
 G_DEFINE_QUARK(mh-settings-error-quark, mh_settings_error)
@@ -20,6 +21,7 @@ static const struct {
 void mh_settings_init(MhSettings *settings)
 {
     memset(settings, 0, sizeof(*settings));
+    settings->zoom = 1.0;
     settings->keypad = MH_KEYPAD_AUTO;
 }
 
@@ -32,6 +34,46 @@ static const char *get_string(const char *path, const char *key, toml_datum_t va
         return NULL;
     }
     return value.u.str.ptr;
+}
+
+static gboolean get_boolean(const char *path, const char *key, toml_datum_t value,
+                            gboolean *out, GError **error)
+{
+    if (value.type != TOML_BOOLEAN) {
+        g_set_error(error, MH_SETTINGS_ERROR, MH_SETTINGS_ERROR_VALUE,
+                    "%s:%d: %s は true か false で指定してください", path, value.lineno, key);
+        return FALSE;
+    }
+    *out = value.u.boolean;
+    return TRUE;
+}
+
+static gboolean get_origins(const char *path, const char *key, toml_datum_t value,
+                            GStrv *out, GError **error)
+{
+    if (value.type != TOML_ARRAY) {
+        g_set_error(error, MH_SETTINGS_ERROR, MH_SETTINGS_ERROR_VALUE,
+                    "%s:%d: %s は [\"http://hmi.local:8080\"] のような一覧で指定してください",
+                    path, value.lineno, key);
+        return FALSE;
+    }
+    g_autoptr(GPtrArray) list = g_ptr_array_new_with_free_func(g_free);
+    for (int i = 0; i < value.u.arr.size; i++) {
+        const char *text = get_string(path, key, value.u.arr.elem[i], error);
+        if (!text)
+            return FALSE;
+        char *origin = mh_origin_parse(text);
+        if (!origin) {
+            g_set_error(error, MH_SETTINGS_ERROR, MH_SETTINGS_ERROR_VALUE,
+                        "%s:%d: %s には http://ホスト名:ポート の形で、パスを付けずに書いてください（指定値: %s）",
+                        path, value.u.arr.elem[i].lineno, key, text);
+            return FALSE;
+        }
+        g_ptr_array_add(list, origin);
+    }
+    g_ptr_array_add(list, NULL);
+    *out = (GStrv)g_ptr_array_steal(list, NULL);
+    return TRUE;
 }
 
 static gboolean apply(const char *path, const char *key, toml_datum_t value,
@@ -48,6 +90,25 @@ static gboolean apply(const char *path, const char *key, toml_datum_t value,
             return FALSE;
         }
         out->url = g_strdup(url);
+        return TRUE;
+    }
+
+    if (strcmp(key, "allowed_origins") == 0)
+        return get_origins(path, key, value, &out->allowed_origins, error);
+    if (strcmp(key, "hide_cursor") == 0)
+        return get_boolean(path, key, value, &out->hide_cursor, error);
+    if (strcmp(key, "text_selection") == 0)
+        return get_boolean(path, key, value, &out->text_selection, error);
+
+    if (strcmp(key, "zoom") == 0) {
+        double zoom = value.type == TOML_FP64 ? value.u.fp64
+                    : value.type == TOML_INT64 ? (double)value.u.int64 : 0;
+        if (!(zoom >= 0.25 && zoom <= 5.0)) {
+            g_set_error(error, MH_SETTINGS_ERROR, MH_SETTINGS_ERROR_VALUE,
+                        "%s:%d: zoom は 0.25 から 5.0 の数値で指定してください", path, value.lineno);
+            return FALSE;
+        }
+        out->zoom = zoom;
         return TRUE;
     }
 
@@ -113,4 +174,5 @@ gboolean mh_settings_load(const char *path, MhSettings *settings, GError **error
 void mh_settings_clear(MhSettings *settings)
 {
     g_clear_pointer(&settings->url, g_free);
+    g_clear_pointer(&settings->allowed_origins, g_strfreev);
 }

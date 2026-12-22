@@ -30,6 +30,7 @@ toml_dep = declare_dependency(link_with: libtoml,
 # WPE に依存しない部分（引数解析、設定ファイル）。単体テストからも使う。
 libcore = static_library('miharashi-core',
   'src/options.c',
+  'src/origin.c',
   'src/settings.c',
   include_directories: config_inc,
   dependencies: [glib_dep, toml_dep],
@@ -52,15 +53,16 @@ if have_launcher
     output: 'keypad-js.h',
     command: [find_program('python3'), files('tools/embed.py'), '@INPUT@', '@OUTPUT@', 'keypad_js'],
   )
-  libkeypad = static_library('miharashi-keypad', 'src/keypad.c', keypad_js,
+  # ページに組み込む部分。結合テストからも使う。
+  libpage = static_library('miharashi-page', 'src/keypad.c', 'src/restrict.c', keypad_js,
     dependencies: [core_dep, wpe_webkit_dep])
-  keypad_dep = declare_dependency(link_with: libkeypad, dependencies: [core_dep, wpe_webkit_dep])
+  page_dep = declare_dependency(link_with: libpage, dependencies: [core_dep, wpe_webkit_dep])
 
   executable('miharashi',
     'src/main.c',
     'src/shell.c',
     'src/platform.c',
-    dependencies: [keypad_dep, wpe_platform_dep],
+    dependencies: [page_dep, wpe_platform_dep],
     install: true,
   )
 else

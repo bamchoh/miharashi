@@ -25,6 +25,10 @@ static void test_defaults(void)
     g_assert_no_error(error);
     g_assert_null(s.url);
     g_assert_cmpint(s.keypad, ==, MH_KEYPAD_AUTO);
+    g_assert_null(s.allowed_origins);
+    g_assert_cmpfloat(s.zoom, ==, 1.0);
+    g_assert_false(s.hide_cursor);
+    g_assert_false(s.text_selection);
     mh_settings_clear(&s);
 }
 
@@ -50,6 +54,23 @@ static void test_values(void)
     }
 }
 
+static void test_restrictions(void)
+{
+    MhSettings s;
+    g_autoptr(GError) error = NULL;
+    g_assert_true(load("allowed_origins = [\n  \"http://HMI.local:80/\",\n  \"https://cam.local:8443\",\n]\n"
+                       "zoom = 2\nhide_cursor = true\ntext_selection = true\n", &s, &error));
+    g_assert_no_error(error);
+    g_assert_cmpuint(g_strv_length(s.allowed_origins), ==, 2);
+    g_assert_cmpstr(s.allowed_origins[0], ==, "http://hmi.local");
+    g_assert_cmpstr(s.allowed_origins[1], ==, "https://cam.local:8443");
+    g_assert_cmpfloat(s.zoom, ==, 2.0);
+    g_assert_true(s.hide_cursor);
+    g_assert_true(s.text_selection);
+    mh_settings_clear(&s);
+    g_assert_null(s.allowed_origins);
+}
+
 static void expect_error(const char *text, int code, const char *mention)
 {
     MhSettings s;
@@ -66,6 +87,13 @@ static void test_bad_values(void)
 {
     expect_error("url = \"http://a/\"\nkeypad = \"on\"\n", MH_SETTINGS_ERROR_VALUE, ":2:");
     expect_error("keypad = true\n", MH_SETTINGS_ERROR_VALUE, "keypad");
+    expect_error("allowed_origins = \"http://a\"\n", MH_SETTINGS_ERROR_VALUE, "allowed_origins");
+    expect_error("allowed_origins = [\"http://a\",\n\"http://b/path\"]\n", MH_SETTINGS_ERROR_VALUE, ":2:");
+    expect_error("allowed_origins = [1]\n", MH_SETTINGS_ERROR_VALUE, "allowed_origins");
+    expect_error("zoom = 0\n", MH_SETTINGS_ERROR_VALUE, "zoom");
+    expect_error("zoom = nan\n", MH_SETTINGS_ERROR_VALUE, "zoom");
+    expect_error("zoom = \"1\"\n", MH_SETTINGS_ERROR_VALUE, "zoom");
+    expect_error("hide_cursor = 1\n", MH_SETTINGS_ERROR_VALUE, "hide_cursor");
     expect_error("url = 8080\n", MH_SETTINGS_ERROR_VALUE, "url");
     expect_error("url = \"javascript:alert(1)\"\n", MH_SETTINGS_ERROR_VALUE, "url");
     expect_error("url = \"http://a/\\u0000b\"\n", MH_SETTINGS_ERROR_VALUE, "url");
@@ -104,6 +132,7 @@ int main(int argc, char **argv)
     g_test_init(&argc, &argv, NULL);
     g_test_add_func("/settings/defaults", test_defaults);
     g_test_add_func("/settings/values", test_values);
+    g_test_add_func("/settings/restrictions", test_restrictions);
     g_test_add_func("/settings/bad-values", test_bad_values);
     g_test_add_func("/settings/bad-toml", test_bad_toml);
     g_test_add_func("/settings/missing-file", test_missing_file);
