@@ -21,11 +21,18 @@ conf.set_quoted('MIHARASHI_VERSION', meson.project_version())
 configure_file(output: 'config.h', configuration: conf)
 config_inc = include_directories('.')
 
-# WPE に依存しない部分（引数解析）。単体テストからも使う。
+# TOML パーサ（無改変で取り込んだもの。警告は出さない）
+libtoml = static_library('tomlc17', 'third_party/tomlc17/tomlc17.c',
+  override_options: ['warning_level=0'])
+toml_dep = declare_dependency(link_with: libtoml,
+  include_directories: include_directories('third_party/tomlc17', is_system: true))
+
+# WPE に依存しない部分（引数解析、設定ファイル）。単体テストからも使う。
 libcore = static_library('miharashi-core',
   'src/options.c',
+  'src/settings.c',
   include_directories: config_inc,
-  dependencies: glib_dep,
+  dependencies: [glib_dep, toml_dep],
 )
 core_dep = declare_dependency(
   link_with: libcore,
@@ -38,12 +45,22 @@ wpe_version = ['>= 2.54.0', '< 2.55']
 wpe_webkit_dep = dependency('wpe-webkit-2.0', version: wpe_version, required: get_option('launcher'))
 wpe_platform_dep = dependency('wpe-platform-2.0', version: wpe_version, required: get_option('launcher'))
 
-if wpe_webkit_dep.found() and wpe_platform_dep.found()
+have_launcher = wpe_webkit_dep.found() and wpe_platform_dep.found()
+if have_launcher
+  keypad_js = custom_target('keypad-js',
+    input: 'src/keypad.js',
+    output: 'keypad-js.h',
+    command: [find_program('python3'), files('tools/embed.py'), '@INPUT@', '@OUTPUT@', 'keypad_js'],
+  )
+  libkeypad = static_library('miharashi-keypad', 'src/keypad.c', keypad_js,
+    dependencies: [core_dep, wpe_webkit_dep])
+  keypad_dep = declare_dependency(link_with: libkeypad, dependencies: [core_dep, wpe_webkit_dep])
+
   executable('miharashi',
     'src/main.c',
     'src/shell.c',
     'src/platform.c',
-    dependencies: [core_dep, wpe_webkit_dep, wpe_platform_dep],
+    dependencies: [keypad_dep, wpe_platform_dep],
     install: true,
   )
 else

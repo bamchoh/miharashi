@@ -1,0 +1,40 @@
+/* miharashi - 設定ファイル（TOML）の読み込み
+ *
+ * WPE に依存しないので、WPE が入っていない環境でも単体テストできる。
+ */
+#pragma once
+
+#include <glib.h>
+
+G_BEGIN_DECLS
+
+typedef enum {
+    MH_KEYPAD_AUTO = 0, /* タッチで入力欄に触れたときだけ出す */
+    MH_KEYPAD_ALWAYS,   /* マウスやキーボードで入力欄に移ったときも出す */
+    MH_KEYPAD_OFF,      /* 出さない */
+} MhKeypadMode;
+
+typedef struct {
+    char *url; /* 表示する URL。設定になければ NULL */
+    MhKeypadMode keypad;
+} MhSettings;
+
+#define MH_SETTINGS_ERROR (mh_settings_error_quark())
+GQuark mh_settings_error_quark(void);
+
+typedef enum {
+    MH_SETTINGS_ERROR_READ,  /* ファイルを読めない */
+    MH_SETTINGS_ERROR_PARSE, /* TOML として正しくない */
+    MH_SETTINGS_ERROR_VALUE, /* 値の型や内容が正しくない */
+} MhSettingsError;
+
+/* 既定値で初期化する。 */
+void mh_settings_init(MhSettings *settings);
+
+/* path の設定を読む。書かれていない項目は既定値になる。
+ * 知らない項目は警告して無視する。失敗時は settings を既定値にして FALSE を返す。 */
+gboolean mh_settings_load(const char *path, MhSettings *settings, GError **error);
+
+void mh_settings_clear(MhSettings *settings);
+
+G_END_DECLS

@@ -18,8 +18,7 @@ StandardOutput=journal
 StandardError=journal
 UtmpIdentifier=tty1
 UtmpMode=user
-EnvironmentFile=/etc/miharashi/miharashi.env
-ExecStart=/opt/miharashi/bin/miharashi --display=drm ${MIHARASHI_URL}
+ExecStart=/opt/miharashi/bin/miharashi --display=drm --config=/etc/miharashi/config.toml
 Restart=always
 RestartSec=2
 

@@ -48,7 +48,7 @@ cp -a "$STAGE/opt/miharashi/lib" "$STAGE/opt/miharashi/libexec" "$PKG/opt/mihara
 rm -rf "$PKG/opt/miharashi/lib/pkgconfig"
 install -m 755 "$PI/build-app/miharashi" "$PKG/opt/miharashi/bin/miharashi"
 install -m 644 "$ROOT/packaging/miharashi.service" "$PKG/usr/lib/systemd/system/"
-install -m 644 "$ROOT/packaging/miharashi.env" "$PKG/etc/miharashi/"
+install -m 644 "$ROOT/packaging/config.toml" "$PKG/etc/miharashi/"
 for f in postinst prerm postrm; do install -m 755 "$ROOT/packaging/debian/$f" "$PKG/DEBIAN/$f"; done
 install -m 644 "$ROOT/packaging/debian/conffiles" "$PKG/DEBIAN/conffiles"
 

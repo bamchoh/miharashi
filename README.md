@@ -2,17 +2,19 @@
 
 WPE WebKit 専用のキオスクブラウザです。組み込み機器（Raspberry Pi 4）の画面に、1 つの Web アプリ（HMI）だけを全画面で表示し続けます。アドレスバーやタブは持たず、HMI を確実に映すことだけを受け持ちます。
 
-設計の詳細は設計ドキュメントを参照してください。現在はマイルストーン **M2（Raspberry Pi 4 での起動）** まで動作を確認しています。
+設計の詳細は設計ドキュメントを参照してください。現在はマイルストーン **M2（Raspberry Pi 4 での起動）** まで動作を確認し、M3（設定と制限）を進めています。
 
 ## できること
 
 - コマンドラインで受け取った URL を 1 つ表示する（`http` / `https` / `file` のみ）
+- 設定ファイル（TOML）を読み込む
+- 数値の入力欄に触れると、内蔵のテンキーを出す
 - 起動時に全画面にする（`--windowed` で開発用にウィンドウ表示）
 - 表示バックエンドを `--display` で選ぶ（`auto` / `wayland` / `drm` / `headless`）
 - Raspberry Pi 4 で、電源を入れると自動で HMI を全画面表示する（systemd）
 - `SIGINT` / `SIGTERM`、ディスプレイ切断、ページの `window.close()` で終了する
 
-設定ファイル、オリジン制限、エラー画面と再試行、自動復旧は M3 以降で入れます。
+オリジン制限、画面回転、英数字キーボード、エラー画面と再試行、自動復旧はこれから入れます。
 
 ## 必要なもの
 
@@ -55,14 +57,36 @@ PC の Wayland デスクトップ上で試す場合:
 
 ```
 使い方:
-  miharashi [オプション] URL
+  miharashi [オプション] [URL]
 
+  -c, --config=FILE   設定ファイル（TOML）。URL の指定はコマンドラインを優先する
   -w, --windowed      全画面にせずウィンドウで表示する（開発用）
   -d, --display=KIND  表示バックエンド: auto / wayland / drm / headless（既定: auto）
   -V, --version       バージョンを表示して終了する
 ```
 
 `--display` を省略すると、環境変数 `WPE_PLATFORM` か WPE の自動検出に従います。
+
+## 設定ファイル
+
+`--config` で TOML ファイルを指定します。Pi では `/etc/miharashi/config.toml` を読みます。知らない項目は警告して無視し、値が正しくなければ行番号を出して終了します。
+
+```toml
+url = "http://hmi.local:8080/"
+keypad = "auto"    # auto / always / off
+```
+
+| `keypad` | テンキーを出すとき |
+| --- | --- |
+| `auto`（既定） | タッチで数値の欄に触れたとき |
+| `always` | マウスやキーボードで数値の欄に移ったときも |
+| `off` | 出さない |
+
+テンキーが出るのは、`type="number"`、`type="tel"`、または `inputmode` が `decimal` / `numeric` / `tel` の入力欄です。
+
+- `inputmode="numeric"` では小数点、`min` が 0 以上なら符号のキーを無効にします。
+- `inputmode="none"` の欄には出しません。HMI が独自のキーパッドを持つ場合に使います。
+- 「確定」は Enter キーと同じです。`keydown` を HMI に知らせ、止められなければフォームを送信します。
 
 ## Raspberry Pi 4 への導入
 
@@ -78,7 +102,7 @@ deb を Pi の `/tmp` にコピーし、Pi で次を実行します。
 
 ```sh
 sudo apt install /tmp/miharashi_0.1.0_arm64.deb
-sudoedit /etc/miharashi/miharashi.env      # 表示する URL
+sudoedit /etc/miharashi/config.toml      # 表示する URL など
 sudo systemctl enable --now miharashi
 ```
 
@@ -93,10 +117,13 @@ sudo systemctl enable --now miharashi
 | --- | --- |
 | `src/main.c` | 起動、シグナル処理、メインループ |
 | `src/options.c` | コマンドライン引数の解析と URL の検証（WPE に依存しない） |
+| `src/settings.c` | 設定ファイルの読み込みと検証（WPE に依存しない） |
+| `src/keypad.c` `src/keypad.js` | 内蔵テンキー |
 | `src/shell.c` | WebView を作って URL を読み込むシェル |
 | `src/platform.c` | WPEPlatform API の薄いラッパー。`wpe_*` の呼び出しはここに閉じ込める |
 | `scripts/` | WPE WebKit と本体のビルド、デモの起動 |
 | `scripts/pi/` | Pi 4 向けのクロスビルドと deb の作成 |
 | `packaging/` | systemd ユニット、設定の初期値、deb のスクリプト |
 | `demo/` | 模擬データを出すデモ HMI サーバー（認証なし。テスト専用） |
-| `tests/` | 単体テスト（GLib の GTest） |
+| `tests/` | 単体テストと、ヘッドレスの WebKit を使うテンキーのテスト（GLib の GTest） |
+| `third_party/` | 取り込んだライブラリ（TOML パーサ tomlc17） |

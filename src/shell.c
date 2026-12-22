@@ -3,6 +3,7 @@
 
 #include <wpe/webkit.h>
 
+#include "keypad.h"
 #include "platform.h"
 
 struct _MhShell {
@@ -37,7 +38,8 @@ static gboolean on_load_failed(WebKitWebView *web_view, WebKitLoadEvent event,
     return FALSE; /* WebKit 既定のエラーページを出す */
 }
 
-MhShell *mh_shell_new(const MhOptions *options, GMainLoop *loop, GError **error)
+MhShell *mh_shell_new(const char *url, const MhOptions *options, const MhSettings *settings,
+                      GMainLoop *loop, GError **error)
 {
     mh_platform_select_display(options->display);
 
@@ -55,8 +57,10 @@ MhShell *mh_shell_new(const MhOptions *options, GMainLoop *loop, GError **error)
     g_signal_connect(shell->web_view, "close", G_CALLBACK(on_web_view_close), shell);
     g_signal_connect(shell->web_view, "load-failed", G_CALLBACK(on_load_failed), shell);
 
-    g_message("表示します: %s", options->url);
-    webkit_web_view_load_uri(shell->web_view, options->url);
+    mh_keypad_install(shell->web_view, settings->keypad);
+
+    g_message("表示します: %s", url);
+    webkit_web_view_load_uri(shell->web_view, url);
     return shell;
 }
 
