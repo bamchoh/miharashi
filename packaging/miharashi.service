@@ -21,6 +21,8 @@ UtmpMode=user
 ExecStart=/opt/miharashi/bin/miharashi --display=drm --config=/etc/miharashi/config.toml
 Restart=always
 RestartSec=2
+# miharashi 自身が固まり、30 秒間通知が来なければ再起動する
+WatchdogSec=30
 
 [Install]
 WantedBy=multi-user.target

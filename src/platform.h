@@ -26,4 +26,7 @@ gboolean mh_platform_setup_view(WebKitWebView *web_view,
                                 gpointer user_data,
                                 GError **error);
 
+/* 利用者がマウス、キーボード、タッチを使うたびに callback を呼ぶ（web_view の破棄まで）。 */
+void mh_platform_watch_input(WebKitWebView *web_view, void (*callback)(gpointer), gpointer user_data);
+
 G_END_DECLS

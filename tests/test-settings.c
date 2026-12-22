@@ -28,6 +28,9 @@ static void test_defaults(void)
     g_assert_null(s.allowed_origins);
     g_assert_cmpfloat(s.zoom, ==, 1.0);
     g_assert_false(s.hide_cursor);
+    g_assert_cmpuint(s.retry_interval_sec, ==, 10);
+    g_assert_cmpuint(s.idle_timeout_sec, ==, 0);
+    g_assert_cmpuint(s.response_timeout_sec, ==, 30);
     g_assert_false(s.text_selection);
     mh_settings_clear(&s);
 }
@@ -71,6 +74,18 @@ static void test_restrictions(void)
     g_assert_null(s.allowed_origins);
 }
 
+static void test_timers(void)
+{
+    MhSettings s;
+    g_autoptr(GError) error = NULL;
+    g_assert_true(load("retry_interval_sec = 3\nidle_timeout_sec = 300\nresponse_timeout_sec = 0\n", &s, &error));
+    g_assert_no_error(error);
+    g_assert_cmpuint(s.retry_interval_sec, ==, 3);
+    g_assert_cmpuint(s.idle_timeout_sec, ==, 300);
+    g_assert_cmpuint(s.response_timeout_sec, ==, 0);
+    mh_settings_clear(&s);
+}
+
 static void expect_error(const char *text, int code, const char *mention)
 {
     MhSettings s;
@@ -90,6 +105,10 @@ static void test_bad_values(void)
     expect_error("allowed_origins = \"http://a\"\n", MH_SETTINGS_ERROR_VALUE, "allowed_origins");
     expect_error("allowed_origins = [\"http://a\",\n\"http://b/path\"]\n", MH_SETTINGS_ERROR_VALUE, ":2:");
     expect_error("allowed_origins = [1]\n", MH_SETTINGS_ERROR_VALUE, "allowed_origins");
+    expect_error("retry_interval_sec = 0\n", MH_SETTINGS_ERROR_VALUE, "retry_interval_sec");
+    expect_error("idle_timeout_sec = -1\n", MH_SETTINGS_ERROR_VALUE, "idle_timeout_sec");
+    expect_error("idle_timeout_sec = 1.5\n", MH_SETTINGS_ERROR_VALUE, "idle_timeout_sec");
+    expect_error("response_timeout_sec = 99999999999\n", MH_SETTINGS_ERROR_VALUE, "response_timeout_sec");
     expect_error("zoom = 0\n", MH_SETTINGS_ERROR_VALUE, "zoom");
     expect_error("zoom = nan\n", MH_SETTINGS_ERROR_VALUE, "zoom");
     expect_error("zoom = \"1\"\n", MH_SETTINGS_ERROR_VALUE, "zoom");
@@ -133,6 +152,7 @@ int main(int argc, char **argv)
     g_test_add_func("/settings/defaults", test_defaults);
     g_test_add_func("/settings/values", test_values);
     g_test_add_func("/settings/restrictions", test_restrictions);
+    g_test_add_func("/settings/timers", test_timers);
     g_test_add_func("/settings/bad-values", test_bad_values);
     g_test_add_func("/settings/bad-toml", test_bad_toml);
     g_test_add_func("/settings/missing-file", test_missing_file);

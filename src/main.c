@@ -7,6 +7,7 @@
 #include "options.h"
 #include "settings.h"
 #include "shell.h"
+#include "watchdog.h"
 
 static gboolean on_quit_signal(gpointer user_data)
 {
@@ -57,6 +58,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    mh_watchdog_start();
     g_main_loop_run(loop);
 
     mh_settings_clear(&settings);

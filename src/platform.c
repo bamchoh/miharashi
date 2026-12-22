@@ -74,3 +74,40 @@ gboolean mh_platform_setup_view(WebKitWebView *web_view,
 
     return TRUE;
 }
+
+typedef struct {
+    WPEView *view;
+    void (*callback)(gpointer);
+    gpointer user_data;
+    guint signal;
+    gulong hook;
+} InputWatch;
+
+static gboolean on_input_event(GSignalInvocationHint *hint, guint n_values, const GValue *values, gpointer data)
+{
+    (void)hint, (void)n_values;
+    InputWatch *watch = data;
+    if (g_value_get_object(&values[0]) == (gpointer)watch->view)
+        watch->callback(watch->user_data);
+    return TRUE;
+}
+
+static void input_watch_free(gpointer data)
+{
+    InputWatch *watch = data;
+    g_signal_remove_emission_hook(watch->signal, watch->hook);
+    g_free(watch);
+}
+
+void mh_platform_watch_input(WebKitWebView *web_view, void (*callback)(gpointer), gpointer user_data)
+{
+    InputWatch *watch = g_new0(InputWatch, 1);
+    watch->view = webkit_web_view_get_wpe_view(web_view);
+    watch->callback = callback;
+    watch->user_data = user_data;
+    /* WebKit が先に受け取って「処理済み」にすると普通のハンドラは呼ばれないので、
+     * その前に動くフックを使う。 */
+    watch->signal = g_signal_lookup("event", WPE_TYPE_VIEW);
+    watch->hook = g_signal_add_emission_hook(watch->signal, 0, on_input_event, watch, NULL);
+    g_object_set_data_full(G_OBJECT(web_view), "mh-input-watch", watch, input_watch_free);
+}

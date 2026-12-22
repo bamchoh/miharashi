@@ -22,6 +22,8 @@ void mh_settings_init(MhSettings *settings)
 {
     memset(settings, 0, sizeof(*settings));
     settings->zoom = 1.0;
+    settings->retry_interval_sec = 10;
+    settings->response_timeout_sec = 30;
     settings->keypad = MH_KEYPAD_AUTO;
 }
 
@@ -45,6 +47,21 @@ static gboolean get_boolean(const char *path, const char *key, toml_datum_t valu
         return FALSE;
     }
     *out = value.u.boolean;
+    return TRUE;
+}
+
+static gboolean get_seconds(const char *path, const char *key, toml_datum_t value,
+                            guint min, gboolean zero_ok, guint *out, GError **error)
+{
+    const guint max = 86400;
+    if (value.type != TOML_INT64
+        || !((value.u.int64 >= min && value.u.int64 <= max) || (zero_ok && value.u.int64 == 0))) {
+        g_set_error(error, MH_SETTINGS_ERROR, MH_SETTINGS_ERROR_VALUE,
+                    "%s:%d: %s は %u から %u の整数（秒）%sで指定してください",
+                    path, value.lineno, key, min, max, zero_ok ? "か、無効にする 0 " : "");
+        return FALSE;
+    }
+    *out = (guint)value.u.int64;
     return TRUE;
 }
 
@@ -99,6 +116,13 @@ static gboolean apply(const char *path, const char *key, toml_datum_t value,
         return get_boolean(path, key, value, &out->hide_cursor, error);
     if (strcmp(key, "text_selection") == 0)
         return get_boolean(path, key, value, &out->text_selection, error);
+
+    if (strcmp(key, "retry_interval_sec") == 0)
+        return get_seconds(path, key, value, 1, FALSE, &out->retry_interval_sec, error);
+    if (strcmp(key, "idle_timeout_sec") == 0)
+        return get_seconds(path, key, value, 5, TRUE, &out->idle_timeout_sec, error);
+    if (strcmp(key, "response_timeout_sec") == 0)
+        return get_seconds(path, key, value, 5, TRUE, &out->response_timeout_sec, error);
 
     if (strcmp(key, "zoom") == 0) {
         double zoom = value.type == TOML_FP64 ? value.u.fp64

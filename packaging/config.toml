@@ -20,3 +20,12 @@ text_selection = false
 #   always マウスやキーボードで欄に移ったときも出す
 #   off    出さない
 keypad = "auto"
+
+# 表示できないときに再試行する間隔 (秒)
+retry_interval_sec = 10
+
+# サーバーやページがこの秒数応答しなければ復旧する (5 以上。0 で無効)
+response_timeout_sec = 30
+
+# 操作がないままこの秒数が過ぎると url に戻る (5 以上。0 で無効)
+idle_timeout_sec = 0
