@@ -1,0 +1,23 @@
+# Raspberry Pi 4 (Cortex-A72, arm64) 向けクロスビルド。PI_SYSROOT 環境変数で sysroot を渡す
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR aarch64)
+set(CMAKE_SYSROOT "$ENV{PI_SYSROOT}")
+set(CMAKE_LIBRARY_ARCHITECTURE aarch64-linux-gnu)
+set(CMAKE_C_COMPILER clang)
+set(CMAKE_CXX_COMPILER clang++)
+set(CMAKE_ASM_COMPILER clang)
+# PC 標準の strip は arm64 を扱えないことがあるので LLVM 版を使う
+find_program(CMAKE_STRIP NAMES llvm-strip llvm-strip-21 llvm-strip-20 llvm-strip-19 llvm-strip-18 REQUIRED)
+foreach(lang C CXX ASM)
+  set(CMAKE_${lang}_COMPILER_TARGET aarch64-linux-gnu)
+  set(CMAKE_${lang}_FLAGS_INIT "-mcpu=cortex-a72")
+endforeach()
+set(CMAKE_EXE_LINKER_FLAGS_INIT "-fuse-ld=lld")
+set(CMAKE_SHARED_LINKER_FLAGS_INIT "-fuse-ld=lld")
+set(CMAKE_MODULE_LINKER_FLAGS_INIT "-fuse-ld=lld")
+# ツールは PC 側、ライブラリとヘッダーは sysroot 側だけを探す
+set(CMAKE_FIND_ROOT_PATH "${CMAKE_SYSROOT}")
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)

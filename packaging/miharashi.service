@@ -1,0 +1,27 @@
+[Unit]
+Description=miharashi kiosk browser
+Wants=network-online.target
+After=network-online.target systemd-user-sessions.service getty@tty1.service
+Conflicts=getty@tty1.service
+StartLimitIntervalSec=0
+
+[Service]
+User=miharashi
+# tty1 上の logind セッションとして動かし、root なしで画面と入力機器を使う
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+EnvironmentFile=/etc/miharashi/miharashi.env
+ExecStart=/opt/miharashi/bin/miharashi --display=drm ${MIHARASHI_URL}
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
