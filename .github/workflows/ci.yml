@@ -7,7 +7,7 @@ on:
 
 jobs:
   unit-tests:
-    # WPE WebKit 2.52 は Ubuntu のパッケージにないため、ここでは
+    # WPE WebKit 2.54 は Ubuntu のパッケージにないため、ここでは
     # WPE に依存しない部分（引数解析）の単体テストだけを回す。
     runs-on: ubuntu-24.04
     steps:

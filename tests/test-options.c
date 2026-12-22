@@ -116,9 +116,9 @@ static void test_good_urls(void)
 static void test_display_extension(void)
 {
     g_assert_null(mh_display_kind_to_extension(MH_DISPLAY_AUTO));
-    g_assert_cmpstr(mh_display_kind_to_extension(MH_DISPLAY_WAYLAND), ==, "wpe-display-wayland");
-    g_assert_cmpstr(mh_display_kind_to_extension(MH_DISPLAY_DRM), ==, "wpe-display-drm");
-    g_assert_cmpstr(mh_display_kind_to_extension(MH_DISPLAY_HEADLESS), ==, "wpe-display-headless");
+    g_assert_cmpstr(mh_display_kind_to_extension(MH_DISPLAY_WAYLAND), ==, "wayland");
+    g_assert_cmpstr(mh_display_kind_to_extension(MH_DISPLAY_DRM), ==, "drm");
+    g_assert_cmpstr(mh_display_kind_to_extension(MH_DISPLAY_HEADLESS), ==, "headless");
 }
 
 static void test_version(void)

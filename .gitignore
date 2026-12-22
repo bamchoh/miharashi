@@ -1,2 +1,4 @@
 /build/
 /_build/
+/.wpe/
+__pycache__/

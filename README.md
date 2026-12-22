@@ -15,13 +15,24 @@ WPE WebKit 専用のキオスクブラウザです。組み込み機器（Raspbe
 
 ## 必要なもの
 
-- WPE WebKit **2.52 以降**（WPEPlatform API を有効にしてビルドしたもの。pkg-config 名は `wpe-webkit-2.0` と `wpe-platform-2.0`）
+- WPE WebKit **2.54 系**（WPEPlatform API を有効にしてビルドしたもの。pkg-config 名は `wpe-webkit-2.0` と `wpe-platform-2.0`）
 - GLib 2.68 以降
 - Meson 0.63 以降、Ninja、C コンパイラ
 
 ディストリビューションのパッケージに `wpe-platform-2.0` が含まれていない場合は、WPE WebKit をソースから `-DENABLE_WPE_PLATFORM=ON` でビルドしてください。
 
 ## ビルド
+
+Ubuntu 26.04 では、WPE WebKit のビルドから次のスクリプトで行えます。WPE は `.wpe/` に入り、システムには入りません。
+
+```sh
+sudo ./scripts/install-deps.sh   # 依存パッケージ
+./scripts/build-wpe.sh           # WPE WebKit（長時間かかる。並列数は JOBS で指定、既定 3）
+./scripts/build.sh               # miharashi 本体と単体テスト
+./scripts/demo.sh                # デモ HMI を全画面で表示
+```
+
+WPE WebKit を導入済みの環境では、Meson を直接使えます。
 
 ```sh
 meson setup build
@@ -50,7 +61,7 @@ PC の Wayland デスクトップ上で試す場合:
   -V, --version       バージョンを表示して終了する
 ```
 
-`--display` を省略すると、環境変数 `WPE_DISPLAY` か WPE の自動検出に従います。
+`--display` を省略すると、環境変数 `WPE_PLATFORM` か WPE の自動検出に従います。
 
 ## ソースの構成
 
@@ -60,4 +71,6 @@ PC の Wayland デスクトップ上で試す場合:
 | `src/options.c` | コマンドライン引数の解析と URL の検証（WPE に依存しない） |
 | `src/shell.c` | WebView を作って URL を読み込むシェル |
 | `src/platform.c` | WPEPlatform API の薄いラッパー。`wpe_*` の呼び出しはここに閉じ込める |
+| `scripts/` | WPE WebKit と本体のビルド、デモの起動 |
+| `demo/` | 模擬データを出すデモ HMI サーバー（認証なし。テスト専用） |
 | `tests/` | 単体テスト（GLib の GTest） |

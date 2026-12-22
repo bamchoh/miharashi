@@ -10,9 +10,9 @@ void mh_platform_select_display(MhDisplayKind kind)
     if (!extension)
         return;
 
-    /* wpe_display_get_default() は WPE_DISPLAY で指定された拡張を使う。
+    /* wpe_display_get_default() は WPE_PLATFORM で指定された拡張を最優先で使う。
      * コマンドラインの指定を環境変数より優先する。 */
-    g_setenv("WPE_DISPLAY", extension, TRUE);
+    g_setenv("WPE_PLATFORM", extension, TRUE);
 }
 
 typedef struct {

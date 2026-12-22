@@ -33,9 +33,10 @@ core_dep = declare_dependency(
   dependencies: glib_dep,
 )
 
-# WPEPlatform API を使うので WPE WebKit 2.52 以降が必要。
-wpe_webkit_dep = dependency('wpe-webkit-2.0', version: '>= 2.52', required: get_option('launcher'))
-wpe_platform_dep = dependency('wpe-platform-2.0', version: '>= 2.52', required: get_option('launcher'))
+# WPEPlatform API が標準になった WPE WebKit 2.54 系に固定する。
+wpe_version = ['>= 2.54.0', '< 2.55']
+wpe_webkit_dep = dependency('wpe-webkit-2.0', version: wpe_version, required: get_option('launcher'))
+wpe_platform_dep = dependency('wpe-platform-2.0', version: wpe_version, required: get_option('launcher'))
 
 if wpe_webkit_dep.found() and wpe_platform_dep.found()
   executable('miharashi',
@@ -46,7 +47,7 @@ if wpe_webkit_dep.found() and wpe_platform_dep.found()
     install: true,
   )
 else
-  message('WPE WebKit 2.52 以降（wpe-webkit-2.0 / wpe-platform-2.0）が見つからないため、miharashi 本体はビルドしません')
+  message('WPE WebKit 2.54 系（wpe-webkit-2.0 / wpe-platform-2.0）が見つからないため、miharashi 本体はビルドしません')
 endif
 
 if get_option('tests')

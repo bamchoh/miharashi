@@ -1,4 +1,4 @@
 option('launcher', type: 'feature', value: 'auto',
-  description: 'miharashi 本体をビルドする（WPE WebKit 2.52 以降が必要）')
+  description: 'miharashi 本体をビルドする（WPE WebKit 2.54 系が必要）')
 option('tests', type: 'boolean', value: true,
   description: '単体テストをビルドする')

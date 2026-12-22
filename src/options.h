@@ -9,7 +9,7 @@
 G_BEGIN_DECLS
 
 typedef enum {
-    MH_DISPLAY_AUTO = 0, /* WPE に任せる（環境変数 WPE_DISPLAY か自動検出） */
+    MH_DISPLAY_AUTO = 0, /* WPE に任せる（環境変数 WPE_PLATFORM か自動検出） */
     MH_DISPLAY_WAYLAND,
     MH_DISPLAY_DRM,
     MH_DISPLAY_HEADLESS,

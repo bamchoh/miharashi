@@ -13,9 +13,9 @@ static const struct {
     const char *extension;
 } display_table[] = {
     { "auto", MH_DISPLAY_AUTO, NULL },
-    { "wayland", MH_DISPLAY_WAYLAND, "wpe-display-wayland" },
-    { "drm", MH_DISPLAY_DRM, "wpe-display-drm" },
-    { "headless", MH_DISPLAY_HEADLESS, "wpe-display-headless" },
+    { "wayland", MH_DISPLAY_WAYLAND, "wayland" },
+    { "drm", MH_DISPLAY_DRM, "drm" },
+    { "headless", MH_DISPLAY_HEADLESS, "headless" },
 };
 
 const char *mh_display_kind_to_extension(MhDisplayKind kind)

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>加熱タンク 1号機(デモ)</title>
+<style>
+:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;
+ --series:#338ced;--good:#0aac23;--warning:#fbb315;--critical:#dc3c3d}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;padding:24px;display:grid;gap:20px;grid-template-rows:auto auto minmax(0,1fr);
+ background:var(--page);color:var(--ink);font:20px/1.4 "Noto Sans CJK JP","Noto Sans JP",sans-serif;user-select:none}
+header{display:flex;align-items:center;gap:20px}
+h1{font-size:30px;margin:0}h2{font-size:20px;font-weight:600;margin:0}
+.demo{color:var(--ink2)}#clock{margin-left:auto;font-size:26px;font-variant-numeric:tabular-nums}
+.panel{background:var(--surface);border-radius:8px;padding:20px 24px;min-width:0;min-height:0}
+#status{display:flex;align-items:center;gap:12px;font-weight:600}
+#status svg{width:26px;height:26px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.tile span{color:var(--ink2)}.tile b{display:block;font-size:56px;line-height:1.2;font-weight:600}
+.tile small{font-size:24px;color:var(--ink2);margin-left:8px;font-weight:400}
+main{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:20px;min-height:0}
+.trend{display:flex;flex-direction:column}
+#plot{flex:1;min-height:0;position:relative;margin-top:12px}
+#plot svg{position:absolute;inset:0;width:100%;height:100%}
+#plot text{fill:var(--ink2);font-size:17px}#plot text.now{fill:var(--ink);font-size:22px;font-weight:600}
+#tip{position:absolute;top:8px;background:#303030;padding:6px 12px;border-radius:4px;pointer-events:none;white-space:nowrap}
+aside{display:grid;grid-template-rows:auto minmax(0,1fr);gap:20px;min-height:0}
+.row{display:flex;gap:12px;margin-top:14px}
+button,input{font:inherit;color:var(--ink);background:#303030;border:1px solid #555;border-radius:6px;height:56px}
+button{flex:1;cursor:pointer;font-weight:600}button:hover{background:#3d3d3d}button:active{background:#4a4a4a}
+button:focus-visible,input:focus-visible{outline:3px solid var(--series);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input{flex:1;min-width:0;padding:0 14px;font-size:24px;user-select:text}
+label{display:block;margin-top:18px;color:var(--ink2)}
+#msg{min-height:28px;margin-top:6px;color:var(--ink2)}
+.log{overflow:hidden}.log table{width:100%;border-collapse:collapse;margin-top:8px}
+.log td{padding:7px 0;border-top:1px solid var(--grid);vertical-align:top}
+.log td:first-child{color:var(--ink2);width:104px;font-variant-numeric:tabular-nums}
+</style>
+<header>
+ <h1>加熱タンク 1号機</h1><span class="demo">デモ(模擬データ)</span>
+ <div id="status" role="status"></div><div id="clock"></div>
+</header>
+<section class="tiles">
+ <div class="panel tile"><span>タンク温度</span><b><i id="temp" style="font-style:normal">–</i><small>℃</small></b></div>
+ <div class="panel tile"><span>圧力</span><b><i id="pressure" style="font-style:normal">–</i><small>MPa</small></b></div>
+ <div class="panel tile"><span>撹拌モーター</span><b><i id="rpm" style="font-style:normal">–</i><small>rpm</small></b></div>
+ <div class="panel tile"><span>本日の生産数</span><b><i id="count" style="font-style:normal">–</i><small>個</small></b></div>
+</section>
+<main>
+ <section class="panel trend"><h2>タンク温度の推移(直近 2 分、℃)</h2><div id="plot"><svg></svg><div id="tip" hidden></div></div></section>
+ <aside>
+  <section class="panel"><h2>操作</h2>
+   <div class="row"><button id="start">運転</button><button id="stop">停止</button></div>
+   <form id="form"><label for="sp">設定温度(30〜80 ℃)</label>
+    <div class="row" style="margin-top:6px"><input id="sp" inputmode="numeric" autocomplete="off" value="60"><button>変更</button></div></form>
+   <div id="msg" role="alert"></div>
+   <div class="row" style="margin-top:4px"><button id="fault">過熱を模擬する</button></div>
+  </section>
+  <section class="panel log"><h2>履歴</h2><table><tbody id="events"></tbody></table></section>
+ </aside>
+</main>
+<script>
+const $=id=>document.getElementById(id), MIN=20, MAX=100;
+let s=null, online=false, hover=null, audio=null, lastBeep=0;
+const icons={
+ good:'<circle cx="12" cy="12" r="11" fill="var(--good)"/><path d="M7 12l4 4 7-8" stroke="#fff" stroke-width="2.5" fill="none"/>',
+ stop:'<rect x="2" y="2" width="20" height="20" rx="3" fill="#9c9c9c"/>',
+ warning:'<path d="M12 1l11 21H1z" fill="var(--warning)"/><path d="M12 9v6m0 2v3" stroke="#0b0b0b" stroke-width="2.5"/>',
+ critical:'<path d="M12 1l11 21H1z" fill="var(--critical)"/><path d="M12 9v6m0 2v3" stroke="#fff" stroke-width="2.5"/>'};
+function status(){
+ const [k,t]=!online?['warning','サーバーと切断中(再接続しています)']:s.alarm?['critical','温度上限アラーム']:s.running?['good','運転中']:['stop','停止中'];
+ if($('status').dataset.t===t)return;
+ $('status').dataset.t=t; $('status').innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[k]}</svg><span>${t}</span>`;
+}
+const hms=t=>new Date(t*1000).toLocaleTimeString('ja-JP',{hour12:false});
+function plot(){
+ if(!s)return;
+ const el=$('plot'),w=el.clientWidth,h=el.clientHeight,L=48,R=150,T=12,B=34,pw=w-L-R,ph=h-T-B;
+ const y=v=>T+ph*(MAX-Math.min(MAX,Math.max(MIN,v)))/(MAX-MIN), n=s.history.length, x=i=>L+pw*(i+120-n)/119;
+ let o='';
+ for(let v=MIN;v<=MAX;v+=20)o+=`<line x1="${L}" x2="${L+pw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-10}" y="${y(v)+6}" text-anchor="end">${v}</text>`;
+ [['2 分前',0,'start'],['1 分前',.5,'middle'],['現在',1,'end']].forEach(([t,p,a])=>o+=`<text x="${L+pw*p}" y="${h-6}" text-anchor="${a}">${t}</text>`);
+ const last=s.history[n-1], ly=y(last);
+ for(const [name,v] of [['設定',s.setpoint],['上限',s.alarm_temp]]){
+  o+=`<line x1="${L}" x2="${L+pw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+  // 現在値のラベルと重なるときは線の左上に逃がす
+  o+=Math.abs(y(v)-ly)<26?`<text x="${L+8}" y="${y(v)-8}">${name} ${v}</text>`:`<text x="${L+pw+14}" y="${y(v)+6}">${name} ${v}</text>`;
+ }
+ o+=`<polyline fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${s.history.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/>`;
+ o+=`<circle cx="${L+pw}" cy="${ly}" r="5" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/><text class="now" x="${L+pw+14}" y="${ly+8}">${last.toFixed(1)} ℃</text>`;
+ const tip=$('tip'), i=hover===null?-1:Math.round((hover-L)/pw*119)-(120-n);
+ if(i>=0&&i<n){
+  o+=`<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${T+ph}" stroke="var(--ink2)"/><circle cx="${x(i)}" cy="${y(s.history[i])}" r="5" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/>`;
+  tip.textContent=`${n-1-i} 秒前 ${s.history[i].toFixed(1)} ℃ / 設定 ${s.setpoint} ℃`; tip.hidden=false;
+  tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,x(i)+12))+'px';
+ }else tip.hidden=true;
+ el.firstElementChild.innerHTML=o;
+}
+function beep(){
+ if(!s||!s.alarm||!online||!audio||Date.now()-lastBeep<1000)return;
+ lastBeep=Date.now(); const o=audio.createOscillator(),g=audio.createGain();
+ o.frequency.value=880; g.gain.value=.08; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime+.25);
+}
+function render(){
+ status(); if(!s)return;
+ $('temp').textContent=s.temp.toFixed(1); $('pressure').textContent=s.pressure.toFixed(2);
+ $('rpm').textContent=s.rpm.toLocaleString(); $('count').textContent=s.count.toLocaleString();
+ $('start').disabled=!online||s.running; $('stop').disabled=!online||!s.running;
+ $('fault').disabled=!online; $('fault').textContent=s.fault?'過熱の模擬を解除する':'過熱を模擬する';
+ $('events').innerHTML=s.events.map(e=>`<tr><td>${hms(e.t)}</td><td>${e.text}</td></tr>`).join('');
+ plot(); beep();
+}
+async function send(body){
+ try{const r=await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); if(!r.ok)throw 0; $('msg').textContent=''; return true}
+ catch{$('msg').textContent='送信できませんでした。もう一度操作してください。'; return false}
+}
+$('start').onclick=()=>send({running:true}); $('stop').onclick=()=>send({running:false}); $('fault').onclick=()=>send({fault:!s.fault});
+$('form').onsubmit=async e=>{e.preventDefault(); const v=Number($('sp').value.normalize('NFKC'));
+ if(!$('sp').value.trim()||!(v>=30&&v<=80)){$('msg').textContent='30〜80 の数値を入力してください。';return}
+ if(await send({setpoint:v}))$('msg').textContent=`設定温度を ${v} ℃ にしました。`};
+$('plot').onmousemove=e=>{hover=e.clientX-$('plot').getBoundingClientRect().left;plot()}; $('plot').onmouseleave=()=>{hover=null;plot()};
+addEventListener('pointerdown',()=>{audio??=new AudioContext(); audio.resume()}); addEventListener('resize',plot);
+setInterval(()=>$('clock').textContent=new Date().toLocaleString('ja-JP',{hour12:false}),500);
+const es=new EventSource('/api/stream');
+es.onmessage=e=>{s=JSON.parse(e.data);online=true;render()}; es.onerror=()=>{online=false;render()};
+status();
+</script>
+</html>
