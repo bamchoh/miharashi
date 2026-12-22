@@ -14,15 +14,17 @@ WPE WebKit 専用のキオスクブラウザです。組み込み機器（Raspbe
 - 許可したサイト以外への移動を止め、右クリックメニューと文字の選択を無効にする
 - 起動時に全画面にする（`--windowed` で開発用にウィンドウ表示）
 - 表示バックエンドを `--display` で選ぶ（`auto` / `wayland` / `drm` / `headless`）
+- 管理 API で、ほかの PC から URL の変更、再読み込み、スクリーンショットの取得をする（既定は無効）
 - Raspberry Pi 4 で、電源を入れると自動で HMI を全画面表示する（systemd）
 - `SIGINT` / `SIGTERM`、ディスプレイ切断、ページの `window.close()` で終了する
 
-管理 API は M4 の後半で入れます。画面の回転は、WPE WebKit 2.54 に機能がないため未対応です。
+画面の回転は、WPE WebKit 2.54 に機能がないため未対応です。
 
 ## 必要なもの
 
 - WPE WebKit **2.54 系**（WPEPlatform API を有効にしてビルドしたもの。pkg-config 名は `wpe-webkit-2.0` と `wpe-platform-2.0`）
 - GLib 2.68 以降
+- libsoup 3.2 以降
 - Meson 0.63 以降、Ninja、C コンパイラ
 
 ディストリビューションのパッケージに `wpe-platform-2.0` が含まれていない場合は、WPE WebKit をソースから `-DENABLE_WPE_PLATFORM=ON` でビルドしてください。
@@ -84,6 +86,10 @@ keypad = "auto"
 retry_interval_sec = 10
 response_timeout_sec = 30
 idle_timeout_sec = 0
+
+[admin]                   # 書かなければ管理 API は動かない
+listen = "0.0.0.0:8800"
+token_file = "/etc/miharashi/admin.token"
 ```
 
 | 項目 | 既定 | 内容 |
@@ -97,6 +103,8 @@ idle_timeout_sec = 0
 | `retry_interval_sec` | `10` | 表示できないときに再試行する間隔（秒） |
 | `response_timeout_sec` | `30` | サーバーやページがこの秒数応答しなければ復旧する。5 以上、`0` で無効 |
 | `idle_timeout_sec` | `0` | 操作がないままこの秒数が過ぎると `url` に戻る。5 以上、`0` で無効 |
+| `admin.listen` | `127.0.0.1:8800` | 管理 API が待ち受ける IP アドレスとポート。ほかの PC から使うなら `0.0.0.0:8800` |
+| `admin.token_file` | `/etc/miharashi/admin.token` | 管理 API のトークンを書いたファイル |
 
 `allowed_origins` は iframe の中のページにも適用します。画像やスクリプト、通信（fetch など）は制限しません。止めた移動はログに残るので、必要なサイトは `journalctl _COMM=miharashi` で確認できます。新しいウィンドウを開くリンクは、同じ画面で開きます。
 
@@ -112,6 +120,34 @@ idle_timeout_sec = 0
 - 復旧すると `url` の画面に戻り、入力中の内容は消えます。
 - 表示した後の通信（fetch や WebSocket など）が切れたことは検知しません。HMI 側で再接続してください。
 - `idle_timeout_sec` は URL が変わっているときだけ働きます。URL を変えずに画面を切り替える HMI では、HMI 側で戻してください。
+
+### 管理 API
+
+設定に `[admin]` を書くと有効になります。先に Pi でトークンを作ります。
+
+```sh
+openssl rand -hex 32 | sudo install -o root -g miharashi -m 640 /dev/stdin /etc/miharashi/admin.token
+sudo cat /etc/miharashi/admin.token   # 呼び出す側に設定する値
+sudo systemctl restart miharashi
+```
+
+すべての要求に `Authorization: Bearer <トークン>` を付けます。
+
+| 要求 | 動作 |
+| --- | --- |
+| `GET /api/status` | 状態（`ok` / `error`）、表示中の URL、バージョンを JSON で返す |
+| `GET /api/screenshot` | 表示中のページを PNG で返す |
+| `POST /api/reload` | ページを読み込み直す |
+| `POST /api/url` | 本文に書いた URL に切り替える |
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" http://<Pi のアドレス>:8800/api/screenshot -o screen.png
+curl -H "Authorization: Bearer $TOKEN" --data 'http://hmi.local:8080/line2' http://<Pi のアドレス>:8800/api/url
+```
+
+- 切り替えられるのは、`url` と同じサイトと `allowed_origins` のサイトだけです。miharashi を再起動すると、設定ファイルの `url` に戻ります。
+- トークンのファイルがない、32 文字より短い、ほかの利用者が読める場合は、警告をログに出し、API なしで表示を続けます。
+- **通信は暗号化されません。** 同じネットワークで通信を盗み見られると、トークンも画面の内容も漏れます。信頼できる LAN だけで使い、インターネットに公開しないでください。
 
 ### 内蔵キーパッド
 
@@ -153,11 +189,12 @@ sudo systemctl enable --now miharashi
 | `src/keypad.c` `src/keypad.js` | 内蔵キーパッド（テンキーと英数字キーボード） |
 | `src/restrict.c` `src/origin.c` | 移動先・メニュー・選択などの制限と、許可するサイトの判定 |
 | `src/recover.c` `src/watchdog.c` | 自己復旧と、systemd への生存通知 |
+| `src/admin.c` `src/token.c` | 管理 API と、トークンの読み込み・照合 |
 | `src/shell.c` | WebView を作って URL を読み込むシェル |
 | `src/platform.c` | WPEPlatform API の薄いラッパー。`wpe_*` の呼び出しはここに閉じ込める |
 | `scripts/` | WPE WebKit と本体のビルド、デモの起動 |
 | `scripts/pi/` | Pi 4 向けのクロスビルドと deb の作成 |
 | `packaging/` | systemd ユニット、設定の初期値、deb のスクリプト |
 | `demo/` | 模擬データを出すデモ HMI サーバー（認証なし。テスト専用） |
-| `tests/` | 単体テストと、ヘッドレスの WebKit を使うキーパッド・制限・復旧のテスト（GLib の GTest） |
+| `tests/` | 単体テストと、ヘッドレスの WebKit を使うキーパッド・制限・復旧・管理 API のテスト（GLib の GTest） |
 | `third_party/` | 取り込んだライブラリ（TOML パーサ tomlc17） |

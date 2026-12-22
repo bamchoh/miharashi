@@ -93,6 +93,64 @@ static gboolean get_origins(const char *path, const char *key, toml_datum_t valu
     return TRUE;
 }
 
+GSocketAddress *mh_settings_parse_listen(const char *text)
+{
+    const char *colon = strrchr(text, ':');
+    guint64 port = 0;
+    if (!colon || !g_ascii_string_to_unsigned(colon + 1, 10, 1, 65535, &port, NULL))
+        return NULL;
+    g_autofree char *host = g_strndup(text, colon - text);
+    gsize length = strlen(host);
+    if (strchr(host, ':')) {
+        if (host[0] != '[' || host[length - 1] != ']')
+            return NULL;
+        host[length - 1] = '\0';
+        return g_inet_socket_address_new_from_string(host + 1, (guint)port);
+    }
+    return g_inet_socket_address_new_from_string(host, (guint)port);
+}
+
+/* [admin]。書いてあれば管理 API を使う。 */
+static gboolean apply_admin(const char *path, toml_datum_t table, MhSettings *out, GError **error)
+{
+    if (table.type != TOML_TABLE) {
+        g_set_error(error, MH_SETTINGS_ERROR, MH_SETTINGS_ERROR_VALUE,
+                    "%s:%d: admin は [admin] の形で書いてください", path, table.lineno);
+        return FALSE;
+    }
+    out->admin_listen = g_strdup("127.0.0.1:8800");
+    out->admin_token_file = g_strdup("/etc/miharashi/admin.token");
+    for (int i = 0; i < table.u.tab.size; i++) {
+        const char *key = table.u.tab.key[i];
+        toml_datum_t value = table.u.tab.value[i];
+        gboolean listen = strcmp(key, "listen") == 0;
+        if (!listen && strcmp(key, "token_file") != 0) {
+            g_warning("%s: 知らない設定項目を無視します: admin.%s", path, key);
+            continue;
+        }
+        const char *text = get_string(path, key, value, error);
+        if (!text)
+            return FALSE;
+        if (listen) {
+            g_autoptr(GSocketAddress) address = mh_settings_parse_listen(text);
+            if (!address) {
+                g_set_error(error, MH_SETTINGS_ERROR, MH_SETTINGS_ERROR_VALUE,
+                            "%s:%d: listen は 0.0.0.0:8800 のように IP アドレスとポートで指定してください（指定値: %s）",
+                            path, value.lineno, text);
+                return FALSE;
+            }
+        } else if (!g_path_is_absolute(text)) {
+            g_set_error(error, MH_SETTINGS_ERROR, MH_SETTINGS_ERROR_VALUE,
+                        "%s:%d: token_file は / から始まるパスで指定してください", path, value.lineno);
+            return FALSE;
+        }
+        char **field = listen ? &out->admin_listen : &out->admin_token_file;
+        g_free(*field);
+        *field = g_strdup(text);
+    }
+    return TRUE;
+}
+
 static gboolean apply(const char *path, const char *key, toml_datum_t value,
                       MhSettings *out, GError **error)
 {
@@ -110,6 +168,8 @@ static gboolean apply(const char *path, const char *key, toml_datum_t value,
         return TRUE;
     }
 
+    if (strcmp(key, "admin") == 0)
+        return apply_admin(path, value, out, error);
     if (strcmp(key, "allowed_origins") == 0)
         return get_origins(path, key, value, &out->allowed_origins, error);
     if (strcmp(key, "hide_cursor") == 0)
@@ -199,4 +259,6 @@ void mh_settings_clear(MhSettings *settings)
 {
     g_clear_pointer(&settings->url, g_free);
     g_clear_pointer(&settings->allowed_origins, g_strfreev);
+    g_clear_pointer(&settings->admin_listen, g_free);
+    g_clear_pointer(&settings->admin_token_file, g_free);
 }
