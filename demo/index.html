@@ -198,7 +198,7 @@ function css(el,k,v){if(el[k]!==v){el[k]=v;el.style[k]=v}}
 
 /* ---- 立体的な絵 ----
    平行投影で箱と円柱を面ごとに塗り分ける。x はラインの流れ、y は手前、z は高さ(px)。 */
-const EX=[60,14], EY=[-44,24], ORIGIN=[215,130];
+const EX=[60,14], EY=[-44,24], ORIGIN=[215,176];
 const P=(x,y,z=0)=>[ORIGIN[0]+x*EX[0]+y*EY[0],ORIGIN[1]+x*EX[1]+y*EY[1]-z];
 const shade=(c,f)=>'#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(c.slice(i,i+2),16)*f)).toString(16).padStart(2,'0')).join('');
 const path=(ps,close='Z')=>'M'+ps.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+close;
@@ -325,8 +325,8 @@ const spot=m=>{const [x0,x1,y0,y1]=m.b?[m.b[0],m.b[1],Y0,Y1]:[m.at[0]-.8,m.at[0]
  return `<div data-m="${m.id}" style="left:0;top:0">${sheet(poly([P(x0-.25,y0-.25),P(x1+.25,y0-.25),P(x1+.25,y1+.25),P(x0-.25,y1+.25)],'currentColor'),x0,x1,y0,y1,0,'ring')}</div>`};
 const mark=m=>{const [x,y,z]=m.at||[(m.b[0]+m.b[1])/2,(Y0+Y1)/2,m.b[2]+m.up], [a,b]=P(x,y,z+8), [c,d]=m.b?P(m.b[1]-.18,Y0+.25,m.b[2]+6):P(m.at[0]+(m.id==='tank'?0:.95),m.at[1],m.id==='tank'?166:0);
  return `<div data-m="${m.id}" style="left:${c}px;top:${d}px"><div class="lamp"></div></div><div class="tag" data-m="${m.id}" style="left:${a+(m.dx||0)}px;top:${m.id==='tank'?b-18:b}px"><span>${m.name}</span><b class="num" data-tag="${m.id}"></b></div>`};
-$('stage').innerHTML=`<svg width="1750" height="625">${floor()}</svg>${machines.map(spot).join('')}
- <svg width="1750" height="625">${tankArt()}${tunnels.map(back).join('')}${robotBase()}</svg>
+$('stage').innerHTML=`<svg width="1750" height="672">${floor()}</svg>${machines.map(spot).join('')}
+ <svg width="1750" height="672">${tankArt()}${tunnels.map(back).join('')}${robotBase()}</svg>
  <div class="clip" style="left:${tx-13}px;top:${ty}px;width:26px;height:92px;border-radius:9px;border:3px solid #6b7b92;background:#0b1a2a"><div id="liquid">${[4,11].map((x,i)=>`<div class="bubble move" data-run="bubble" data-delay="${i*1400}" style="left:${x}px"></div>`).join('')}</div></div>
  ${strip(IN,byId('filler'))}${strip(byId('filler'),byId('capper'),1)}${strip(byId('capper'),byId('inspector'),1,1)}${strip(byId('inspector'),byId('labeler'),1,1)}${strip(byId('labeler'),PACK,1,1,1)}
  ${tunnels.map(m=>sheet(cover(m),m.b[0],m.b[1],Y0,Y1,m.b[2]+50)).join('')}
@@ -358,8 +358,8 @@ function pace(){
   if(x.r===r)continue; x.r=r;
   if(r){x.a.playbackRate=r;x.a.play()}else x.a.pause();
  }}
-function fit(){const v=$('view'),k=Math.min(v.clientWidth/1750,v.clientHeight/625);
- $('stage').style.transform=`translate(${(v.clientWidth-1750*k)/2}px,${(v.clientHeight-625*k)/2}px) scale(${k})`}
+function fit(){const v=$('view'),k=Math.min(v.clientWidth/1750,v.clientHeight/672);
+ $('stage').style.transform=`translate(${(v.clientWidth-1750*k)/2}px,${(v.clientHeight-672*k)/2}px) scale(${k})`}
 
 /* ---- 設備 ---- */
 $('machines').innerHTML=machines.map(m=>`<div class="panel machine" data-m="${m.id}"><div class="ring"></div>
@@ -425,7 +425,7 @@ function beep(){
  const a=s.alarms.find(a=>!a.ack); if(!a||!sound||!online)return;
  const gap=a.level==='critical'?1500:4000; if(Date.now()-lastBeep<gap)return; lastBeep=Date.now();
  audio??=new AudioContext(); if(audio.state!=='running'){audio.resume();return}
- if(a.level==='critical'){tone(960,0,.25);tone(720,.3,.25)}else{tone(660,0,.18);tone(880,.2,.3)}
+ if(a.level==='critical'){tone(960,0,.25);tone(720,.3,.25)}else{tone(672,0,.18);tone(880,.2,.3)}
 }
 const seen=new Set();
 function alarms(){
