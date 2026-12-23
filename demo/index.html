@@ -68,7 +68,7 @@ main{position:relative;min-height:0}
 .chart header{padding:0;align-items:baseline}.chart header b{margin-left:auto;font-size:2rem;line-height:1}
 .plot{position:relative;min-height:0;overflow:hidden}
 .plot svg{position:absolute;inset:0;width:100%;height:100%}
-.plot .scroll{position:absolute;overflow:hidden}.plot .scroll div{position:absolute;inset:0}
+.plot .scroll{position:absolute;overflow:hidden}.plot canvas{position:absolute;left:0;top:0}
 .plot text{fill:var(--ink2);font-size:.8rem}
 
 /* 設備 */
@@ -282,7 +282,16 @@ const charts=[{k:'temp',name:'タンク温度',unit:'℃',min:20,max:100,step:20
  {k:'speed',name:'ライン速度',unit:'本/分',min:0,max:150,step:50,d:0,ref:s=>[['定格',s.speed_max]]},
  {k:'power',name:'消費電力',unit:'kW',min:0,max:60,step:20,d:1,ref:()=>[]}];
 $('trend').innerHTML=charts.map(c=>`<div class="panel chart"><header><h2>${c.name}<span class="dim"> 直近 2 分、${c.unit}</span></h2><b class="num" id="now-${c.k}"></b></header>
- <div class="plot" id="plot-${c.k}"><svg class="axes"></svg><div class="scroll"><div class="move"><svg preserveAspectRatio="none"><polyline fill="none" stroke="var(--series)" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div></div></div></div>`).join('');
+ <div class="plot" id="plot-${c.k}"><svg class="axes"></svg><div class="scroll"><canvas class="move"></canvas></div></div></div>`).join('');
+// 毎秒の更新で新しいアニメーションを作ったり SVG の座標を書き換えたりすると、WebKit のメモリが
+// 増え続ける。そのため、折れ線は canvas に描き、横に滑らせるアニメーションは使い回す。
+function plot(cv,points,w,h){
+ const r=devicePixelRatio, W=Math.round(w*r), H=Math.round(h*r), g=cv.getContext('2d');
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.width=w+'px';cv.style.height=h+'px'}
+ g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,w,h);
+ g.strokeStyle=cv.ink??=getComputedStyle(cv).getPropertyValue('--series'); g.lineWidth=3; g.lineJoin='round';
+ g.beginPath(); for(const [x,y] of points)g.lineTo(x,y); g.stroke();
+}
 let drawnTick=0;
 function trends(){
  const rem=parseFloat(getComputedStyle(document.documentElement).fontSize), fresh=s.tick!==drawnTick; drawnTick=s.tick;
@@ -299,8 +308,9 @@ function trends(){
   if(!fresh)continue;
   const box=el.querySelector('.scroll'); Object.assign(box.style,{left:L+'px',top:T+'px',width:pw+'px',height:ph+'px'});
   const dx=pw/(h.length-1);
-  el.querySelector('polyline').setAttribute('points',h.map((v,i)=>(i*dx).toFixed(1)+','+y(v).toFixed(1)).join(' '));
-  box.firstElementChild.animate([{transform:`translateX(${dx}px)`},{transform:'none'}],{duration:1000,fill:'forwards'});
+  const line=box.firstElementChild; plot(line,h.map((v,i)=>[i*dx,y(v)]),pw,ph);
+  if(line.dx!==dx){line.dx=dx;line.slide?.cancel();line.slide=line.animate([{transform:`translateX(${dx}px)`},{transform:'none'}],{duration:1000})}
+  else{line.slide.currentTime=0;line.slide.play()}
  }}
 
 /* ---- 生産実績 ---- */
