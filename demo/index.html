@@ -4,8 +4,8 @@
 <meta name="viewport" content="width=device-width">
 <title>充填ライン 1号(デモ)</title>
 <style>
-:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--raised:#262626;--ink:#efefef;--ink2:#a6a6a6;--grid:#303030;
- --series:#338ced;--good:#0aac23;--warning:#fbb315;--critical:#dc3c3d}
+:root{color-scheme:dark;--page:#0f1726;--surface:#182438;--raised:#22324a;--ink:#e8eff7;--ink2:#97a6ba;--grid:#2b3c56;
+ --series:#2bc4dc;--good:#35c78d;--warning:#f7b83f;--critical:#f26565;--stop:#5b6b82}
 *{box-sizing:border-box}
 html{font-size:min(1.042vw,1.852vh)}
 body{margin:0;height:100vh;overflow:hidden;background:var(--page);color:var(--ink);user-select:none;
@@ -13,17 +13,20 @@ body{margin:0;height:100vh;overflow:hidden;background:var(--page);color:var(--in
 h1{font-size:1.4rem;margin:0;white-space:nowrap}h2{font-size:1rem;font-weight:600;margin:0}
 .dim{color:var(--ink2)}.num{font-variant-numeric:tabular-nums}
 header{display:flex;align-items:center;gap:1.2rem;padding:.8rem 1.2rem}
+body>header{background:var(--surface);margin-bottom:1rem}
+.pill{background:var(--good);color:#0c1524;border-radius:2rem;padding:.35rem 1.1rem}.pill.warning{background:var(--warning)}.pill.critical{background:var(--critical)}.pill.stop{background:var(--stop);color:#fff}
 #clock{margin-left:auto;font-size:1.2rem;white-space:nowrap}
 .state{display:flex;align-items:center;gap:.5rem;font-weight:600;white-space:nowrap}
 .icon{width:1.3em;height:1.3em;flex:none}
 nav{display:flex;gap:.4rem}
-button,input{font:inherit;color:var(--ink);background:var(--raised);border:1px solid #555;border-radius:.4rem;height:2.8rem}
+button,input{font:inherit;color:var(--ink);background:var(--raised);border:1px solid #3c506e;border-radius:.4rem;height:2.8rem}
 button{cursor:pointer;font-weight:600;padding:0 1.1rem;white-space:nowrap}
-button:active{background:#4a4a4a}button:disabled{opacity:.45;cursor:default}
+button:active{background:#33486a}button:disabled{opacity:.45;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--series);outline-offset:2px}
 nav button{border-color:transparent;background:none;color:var(--ink2)}
-nav button[aria-current=page]{background:var(--raised);color:var(--ink);border-color:var(--series)}
-.panel{background:var(--surface);border-radius:.5rem;padding:1rem 1.2rem;min-width:0;min-height:0}
+nav button[aria-current=page]{background:#146b7b;color:#fff}
+nav button{display:flex;align-items:center;gap:.5rem}nav svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.panel{background:var(--surface);border-radius:.9rem;padding:1rem 1.2rem;min-width:0;min-height:0}
 
 /* 画面の切り替え */
 main{position:relative;min-height:0}
@@ -37,30 +40,26 @@ main{position:relative;min-height:0}
 .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem}
 .tile b{display:block;font-size:2.5rem;line-height:1.2;font-weight:600}
 .tile small{font-size:1.1rem;color:var(--ink2);margin-left:.4rem;font-weight:400}
-#view{position:relative;overflow:hidden;padding:0}
-#stage{position:absolute;left:0;top:0;width:1800px;height:640px;transform-origin:0 0;font-size:19px}
+#view{position:relative;overflow:hidden;padding:0;background:none}
+#stage{position:absolute;left:0;top:0;width:1750px;height:625px;transform-origin:0 0;font-size:19px}
 #stage div,#stage svg{position:absolute}
+#stage svg{overflow:visible}
 .move{will-change:transform}
 .clip{overflow:hidden}
-.vessel{left:50px;top:70px;width:210px;height:350px;border:5px solid #777;border-radius:26px 26px 60px 60px;overflow:hidden;background:#101418}
-#liquid{left:0;top:0;width:100%;height:100%;transition:transform 1s linear}
-.bubble{width:14px;height:14px;border-radius:50%;background:#ffffff40;bottom:0}
-.leg{width:12px;height:70px;top:412px;background:#555}
-.pipe{background:#3b3b3b;border-radius:8px}
-.belt{left:300px;top:474px;width:1230px;height:26px;border-radius:13px;background:#3a3a3a;overflow:hidden}
-.roller{top:504px;width:22px;height:22px}
-.station{top:170px;height:300px}
-.station .body{inset:0;border:4px solid #707070;border-radius:14px;background:linear-gradient(#2d2d2d 0 38%,#4a90b020 38%)}
-.station .cap{white-space:nowrap;left:0;right:0;top:22px;text-align:center;font-weight:600;font-size:21px}
-.lamp{left:50%;top:-54px;width:26px;height:54px;margin-left:-13px;border-radius:7px 7px 0 0;background:var(--good)}
-.lamp.warning{background:var(--warning)}.lamp.critical{background:var(--critical)}.lamp.stop{background:#777}
-.ring{inset:-14px;border:7px solid var(--critical);border-radius:24px;display:none}
-.warning>.ring{border-color:var(--warning)}
+.plane{transform-origin:0 0}
+#liquid{left:0;top:0;width:100%;height:100%;background:linear-gradient(90deg,#ffb04a,#e07f1c);transition:transform 1s linear}
+.bubble{width:7px;height:7px;border-radius:50%;background:#ffffff80;bottom:0}
+.drop{width:12px;height:12px;margin:-6px;border-radius:50%;background:#ffc67a}
+.lamp{width:14px;height:30px;margin:-30px 0 0 -7px;border-radius:5px 5px 2px 2px;background:var(--good);box-shadow:inset -5px 0 #0003}
+.lamp.warning{background:var(--warning)}.lamp.critical{background:var(--critical)}.lamp.stop{background:var(--stop)}
+.ring{display:none;color:var(--critical)}.warning>.ring{color:var(--warning)}
 .warning>.ring,.critical>.ring{display:block;animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.2}}
-.tag{top:548px;transform:translateX(-50%);text-align:center;white-space:nowrap}
-.tag b{display:block;font-size:26px;font-weight:600}
-.arm{transform-origin:50% 0}
+.tag{transform:translate(-50%,-100%);white-space:nowrap;display:flex;align-items:baseline;gap:9px;padding:4px 11px;border-radius:9px;font-size:17px;background:var(--good);color:#0c1524;font-weight:600}
+.tag b{font-size:20px}.tag.warning{background:var(--warning)}.tag.critical{background:var(--critical)}.tag.stop{background:var(--stop);color:#fff}
+.arm{transform-origin:0 0;width:0;height:0}
+#legend{position:absolute;left:0;bottom:.4rem;display:flex;gap:1.6rem;color:var(--ink2)}
+#legend i{display:inline-block;width:.9rem;height:.9rem;border-radius:50%;margin-right:.5rem;vertical-align:-.05rem}
 
 /* トレンド */
 #trend{grid-template:1fr 1fr/1fr 1fr}
@@ -73,9 +72,9 @@ main{position:relative;min-height:0}
 
 /* 設備 */
 #machines{grid-template:1fr 1fr/repeat(3,1fr)}
-.machine{position:relative;display:grid;grid-template-columns:12rem minmax(0,1fr);gap:0 1.8rem;font-size:1.25rem;align-items:center;align-content:center}
-.machine .ring{position:absolute;inset:0;border-width:.25rem;border-radius:.5rem}
-.gear{width:12rem;height:12rem}
+.machine{position:relative;display:grid;grid-template-columns:19rem minmax(0,1fr);gap:0 1.4rem;font-size:1.25rem;align-items:center;align-content:center}
+.machine .ring{position:absolute;inset:0;border:.25rem solid;border-radius:.9rem}
+.pic{width:19rem;height:18rem}
 .machine dl{margin:.6rem 0 0;display:grid;grid-template-columns:1fr auto;gap:.25rem 1rem}
 .machine dt{color:var(--ink2)}.machine dd{margin:0;font-weight:600}
 .machine h2{font-size:1.7rem}
@@ -146,7 +145,8 @@ footer{display:flex;align-items:center;gap:1.2rem;padding:.7rem 1.2rem;height:4.
    <div class="panel tile"><span class="dim">タンク温度</span><b class="num"><span data-v="temp"></span><small>℃</small></b></div>
    <div class="panel tile"><span class="dim">消費電力</span><b class="num"><span data-v="power"></span><small>kW</small></b></div>
   </div>
-  <div class="panel" id="view"><div id="stage"></div></div>
+  <div id="view"><div id="stage"></div>
+   <div id="legend"><span><i style="background:var(--good)"></i>運転</span><span><i style="background:var(--warning)"></i>注意</span><span><i style="background:var(--critical)"></i>異常</span><span><i style="background:var(--stop)"></i>停止</span></div></div>
  </section>
  <section class="page" id="trend" data-name="トレンド"></section>
  <section class="page" id="machines" data-name="設備"></section>
@@ -183,80 +183,172 @@ let s=null, online=false;
 
 const icons={
  good:'<circle cx="12" cy="12" r="11" fill="var(--good)"/><path d="M7 12l4 4 7-8" stroke="#fff" stroke-width="2.5" fill="none"/>',
- info:'<circle cx="12" cy="12" r="5" fill="#777"/>',
- stop:'<rect x="2" y="2" width="20" height="20" rx="3" fill="#9c9c9c"/>',
- warning:'<path d="M12 1l11 21H1z" fill="#fbb315" stroke="#0b0b0b"/><path d="M12 9v6m0 2v3" stroke="#0b0b0b" stroke-width="2.5"/>',
- critical:'<path d="M12 1l11 21H1z" fill="#dc3c3d" stroke="#fff"/><path d="M12 9v6m0 2v3" stroke="#fff" stroke-width="2.5"/>'};
+ info:'<circle cx="12" cy="12" r="5" fill="#7f90a8"/>',
+ stop:'<rect x="2" y="2" width="20" height="20" rx="3" fill="#9fb0c6"/>',
+ warning:'<path d="M12 1l11 21H1z" fill="#f7b83f" stroke="#0b0b0b"/><path d="M12 9v6m0 2v3" stroke="#0b0b0b" stroke-width="2.5"/>',
+ critical:'<path d="M12 1l11 21H1z" fill="#e04848" stroke="#fff"/><path d="M12 9v6m0 2v3" stroke="#fff" stroke-width="2.5"/>'};
 const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${icons[k]}</svg>`;
 const label={good:'正常',stop:'停止',warning:'注意',critical:'異常'};
 const hms=t=>new Date(t*1000).toLocaleTimeString('ja-JP',{hour12:false});
 // 中身が変わったときだけ書き換える(無駄な描き直しを避ける)
 const cache=new WeakMap();
 function html(el,v){if(cache.get(el)!==v){cache.set(el,v);el.innerHTML=v}}
+function text(el,v){v=String(v);if(cache.get(el)!==v){cache.set(el,v);el.textContent=v}}
+function css(el,k,v){if(el[k]!==v){el[k]=v;el.style[k]=v}}
 
-/* ---- ライン全景 ----
-   ボトルの列は 1 枚の板として動かし、ちょうど 1 本分ずれたら元に戻す。
-   工程ごとに見た目の違う列を重ね、境目を設備で区切る。 */
-const PITCH=78, machines=[
- {id:'tank',name:'加熱タンク',x:155,rows:s=>[['温度',s.temp.toFixed(1)+' ℃'],['設定',s.setpoint.toFixed(0)+' ℃'],['液量',s.level.toFixed(0)+' %']],load:s=>s.level/100},
- {id:'filler',name:'充填機',x:530,w:190,rows:s=>[['圧力',s.pressure.toFixed(2)+' MPa'],['速度',s.speed+' 本/分'],['ノズル','4 本']],load:s=>s.speed/s.speed_max},
- {id:'capper',name:'キャッパー',x:830,w:140,rows:s=>[['トルク',(s.speed?1.8+s.pressure/4:0).toFixed(2)+' N·m'],['速度',s.speed+' 本/分'],['キャップ残り','68 %']],load:s=>s.speed/s.speed_max},
- {id:'inspector',name:'検査機',x:1080,w:140,rows:s=>[['不良',s.ng+' 本'],['良品率',(s.quality*100).toFixed(2)+' %'],['カメラ','2 台']],load:s=>s.quality},
- {id:'labeler',name:'ラベラー',x:1320,w:140,rows:s=>[['速度',s.speed+' 本/分'],['位置ずれ','0.2 mm'],['ラベル残り',s.alarms.some(a=>a.id==='label_empty')?'4 %':'52 %']],load:s=>s.speed/s.speed_max},
- {id:'robot',name:'ロボット',x:1650,rows:s=>[['箱詰め',Math.floor(s.count/12)+' 箱'],['サイクル',(s.speed?720/s.speed:0).toFixed(1)+' 秒'],['姿勢',s.speed?'自動':'停止']],load:s=>s.speed/s.speed_max}];
-function bottle(x,fill,cap,tag){
- return `<g transform="translate(${x} 0)">${fill?'<path d="M12 62q0-8 6-14h18q6 6 6 14v62q0 5-5 5H17q-5 0-5-5z" fill="#e8912d"/>':''}
- <path d="M20 14h14v14q0 8 6 14 6 6 6 14v66q0 9-9 9H17q-9 0-9-9V56q0-8 6-14 6-6 6-14z" fill="#ffffff1c" stroke="#d8d8d8" stroke-width="3"/>
- ${cap?'<rect x="17" y="4" width="20" height="13" rx="3" fill="#efefef"/>':''}${tag?'<rect x="9" y="72" width="36" height="34" fill="#efefef"/><path d="M15 82h24M15 92h16" stroke="#338ced" stroke-width="5"/>':''}</g>`}
+/* ---- 立体的な絵 ----
+   平行投影で箱と円柱を面ごとに塗り分ける。x はラインの流れ、y は手前、z は高さ(px)。 */
+const EX=[60,14], EY=[-44,24], ORIGIN=[215,130];
+const P=(x,y,z=0)=>[ORIGIN[0]+x*EX[0]+y*EY[0],ORIGIN[1]+x*EX[1]+y*EY[1]-z];
+const shade=(c,f)=>'#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(c.slice(i,i+2),16)*f)).toString(16).padStart(2,'0')).join('');
+const path=(ps,close='Z')=>'M'+ps.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+close;
+const poly=(ps,fill,more='')=>`<path d="${path(ps)}" fill="${fill}" ${more}/>`;
+const line=(ps,color,w=2)=>`<path d="${path(ps,'')}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const roof=(x0,x1,y0,y1,z,c,more)=>poly([P(x0,y0,z),P(x1,y0,z),P(x1,y1,z),P(x0,y1,z)],c,more);
+const front=(x0,x1,y,z0,z1,c,more)=>poly([P(x0,y,z1),P(x1,y,z1),P(x1,y,z0),P(x0,y,z0)],c,more);
+const side=(x,y0,y1,z0,z1,c,more)=>poly([P(x,y0,z1),P(x,y1,z1),P(x,y1,z0),P(x,y0,z0)],c,more);
+const box=(x0,x1,y0,y1,z0,z1,c)=>front(x0,x1,y1,z0,z1,shade(c,.8))+side(x1,y0,y1,z0,z1,shade(c,.6))+roof(x0,x1,y0,y1,z1,c);
+const circle=(x,y,r,z)=>Array.from({length:48},(_,i)=>P(x+r*Math.cos(i*Math.PI/24),y+r*Math.sin(i*Math.PI/24),z));
+function cylinder(x,y,r,z0,z1,c,r1=r){
+ const b=circle(x,y,r,z0), t=circle(x,y,r1,z1), far=(ps,s)=>ps.reduce((a,p,i)=>s*p[0]>s*ps[a][0]?i:a,0);
+ const l=far(b,-1), e=far(b,1), arc=[]; for(let i=e;i!==l;i=(i+1)%48)arc.push(b[i]); arc.push(b[l]);
+ const id='g'+c.slice(1)+Math.round(x*10);
+ return `<linearGradient id="${id}"><stop stop-color="${shade(c,.72)}"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${shade(c,.5)}"/></linearGradient>`
+  +poly([...arc,t[far(t,-1)],t[far(t,1)]],`url(#${id})`)+poly(t,shade(c,1.08))}
+const shadow=(x0,x1,y0,y1)=>roof(x0-.05,x1+.35,y0+.1,y1+.22,0,'#000','opacity=".3"');
+
+/* ---- ライン ----
+   製品の列は 1 枚の板として動かし、ちょうど 1 本分ずれたら元に戻す。設備は出口の壁(back)を製品の下に、
+   残り(cover)を製品の上に描くので、製品は出口の穴から出てきて次の設備に入っていくように見える。 */
+const PITCH=.6, Y0=1.7, Y1=3.4, B0=2.25, B1=2.85, BZ=18, HOLE=76, STEEL='#d3dce7', CYAN='#2bc4dc', WHITE='#eef3f8', JUICE='#f0932b';
+const machines=[
+ {id:'tank',name:'加熱タンク',at:[3.7,.8,176],view:[2.6,4.8,0,1.7,176],rows:s=>[['温度',s.temp.toFixed(1)+' ℃'],['設定',s.setpoint.toFixed(0)+' ℃'],['液量',s.level.toFixed(0)+' %']],load:s=>s.level/100},
+ {id:'filler',name:'充填機',b:[5.5,7.7,116],up:46,dx:-6,rows:s=>[['圧力',s.pressure.toFixed(2)+' MPa'],['速度',s.speed+' 本/分'],['ノズル','4 本']],load:s=>s.speed/s.speed_max},
+ {id:'capper',name:'キャッパー',b:[9.2,11,104],up:52,dx:16,rows:s=>[['トルク',(s.speed?1.8+s.pressure/4:0).toFixed(2)+' N·m'],['速度',s.speed+' 本/分'],['キャップ残り','68 %']],load:s=>s.speed/s.speed_max},
+ {id:'inspector',name:'検査機',b:[12.5,14.3,100],up:36,rows:s=>[['不良',s.ng+' 本'],['良品率',(s.quality*100).toFixed(2)+' %'],['カメラ','2 台']],load:s=>s.quality},
+ {id:'labeler',name:'ラベラー',b:[15.8,17.6,104],up:44,rows:s=>[['速度',s.speed+' 本/分'],['位置ずれ','0.2 mm'],['ラベル残り',s.alarms.some(a=>a.id==='label_empty')?'4 %':'52 %']],load:s=>s.speed/s.speed_max},
+ {id:'robot',name:'ロボット',at:[21.9,.8,232],view:[20.9,22.9,0,1.8,190],rows:s=>[['箱詰め',Math.floor(s.count/12)+' 箱'],['サイクル',(s.speed?720/s.speed:0).toFixed(1)+' 秒'],['姿勢',s.speed?'自動':'停止']],load:s=>s.speed/s.speed_max}];
+const IN={id:'in',b:[.5,2.1,92]}, PACK={id:'pack',b:[18.9,20.4,96]}, tunnels=[IN,...machines.filter(m=>m.b),PACK];
+
+function back({b:[x0,x1,h]}){
+ return shadow(x0,x1,Y0,Y1)+box(x0,x1,Y0,Y1,0,h,STEEL)+side(x1,B0-.12,B1+.12,BZ-6,HOLE,'#0b1220')}
+function cover({id,b:[x0,x1,h]}){
+ const m=(x0+x1)/2, y=(Y0+Y1)/2, t=h+6, wall=[[Y0,h],[Y1,h],[Y1,0],[B1+.12,0],[B1+.12,HOLE],[Y0,HOLE]];
+ let o=poly(wall.map(([gy,z])=>P(x1,gy,z)),shade(STEEL,.6))+front(x0,x1,Y1,0,h,shade(STEEL,.8))+box(x0-.04,x1+.04,Y0-.04,Y1+.04,h,t,CYAN)
+  +front(x0+.1,x1-.1,Y1,6,10,CYAN);
+ const panel=(a,b2,z0,z1)=>front(a-.04,b2+.04,Y1,z0-3,z1+3,'#6b7b92')+front(a,b2,Y1,z0,z1,'#0b1a2a');
+ if(id==='in')o+=box(x0+.25,x1-.25,Y0+.25,Y1-.25,t,t+20,WHITE)+panel(x0+.25,x0+.75,40,72)+line([P(x0+.32,Y1,62),P(x0+.65,Y1,62)],CYAN)+line([P(x0+.32,Y1,54),P(x0+.55,Y1,54)],'#35c78d')
+  +[0,1,2].map(i=>front(x0+.95,x1-.2,Y1,36+i*13,42+i*13,'#8494aa')).join('');
+ if(id==='filler')o+=panel(x0+.2,x1-.2,28,92)+cylinder(m,y,.62,t,t+14,WHITE);
+ if(id==='capper')o+=panel(x0+.2,x1-.2,28,82)+cylinder(m-.35,y,.22,t,t+12,'#8fa0b6')+cylinder(m-.35,y,.24,t+12,t+38,WHITE,.52)+poly(circle(m-.35,y,.42,t+38),JUICE);
+ if(id==='inspector')o+=panel(x0+.2,x1-.2,28,80)+box(m-.3,m+.3,y-.3,y+.3,t,t+20,'#3c506e')+poly(circle(m,y,.2,t+20),CYAN);
+ if(id==='labeler')o+=panel(x0+.2,x0+.7,40,76)+line([P(x0+.28,Y1,66),P(x0+.6,Y1,66)],CYAN)+front(x0+.95,x1-.2,Y1,30,80,WHITE)+front(x0+.95,x1-.2,Y1,46,62,JUICE)+cylinder(m,y,.6,t,t+22,WHITE);
+ if(id==='pack')o+=front(x0+.2,x1-.2,Y1,26,76,'#c99a63')+line([P(m,Y1,26),P(m,Y1,76)],'#8d6a3f',4)+box(x0+.3,x1-.3,Y0+.3,Y1-.3,t,t+12,'#8fa0b6');
+ return o}
+// 絵を置く。点の外接矩形だけの大きさにして、重ね合わせる面積を減らす
+function sheet(art,x0,x1,y0,y1,z,cls=''){
+ const [l]=P(x0,y1),[r]=P(x1,y0),[,t]=P(x0,y0,z),[,b]=P(x1,y1), X=l-24,Y=t-24,W=r-l+48,H=b-t+48;
+ return `<svg class="${cls}" style="left:${X}px;top:${Y}px" width="${W}" height="${H}" viewBox="${X} ${Y} ${W} ${H}">${art}</svg>`}
+function bottle([x,y],fill,cap,tag,k=1){
+ return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k})"><ellipse rx="10" ry="4" fill="#0006" cx="3"/>
+  ${fill?`<path d="M-8-28q0-4 4-7h8q4 3 4 7V-2q0 3-8 3t-8-3z" fill="${JUICE}"/><path d="M3-34q4 2 4 6V-1q-2 1-4 1z" fill="#b9651a"/>`:''}
+  <path d="M-3-50h6v9q0 4 3 7t3 7V-2q0 3-9 3t-9-3v-25q0-4 3-7t3-7z" fill="#dff3ff30" stroke="#d5e8f5" stroke-width="1.6"/><path d="M-5-26v20" stroke="#fff" stroke-width="1.6" opacity=".6"/>
+  ${cap?`<path d="M-4-55h8v7h-8z" fill="#fff"/>`:''}${tag?`<path d="M-9-23q9 4 18 0v14q-9 4-18 0z" fill="#fff"/><path d="M-9-18q9 4 18 0v4q-9 4-18 0z" fill="${CYAN}"/>`:''}</g>`}
 function strip(from,to,...look){
- const n=Math.ceil((to-from)/PITCH)+3, off=-(((from-300)%PITCH)+PITCH);
- return `<div class="clip" style="left:${from}px;top:340px;width:${to-from}px;height:136px"><div class="move" data-run="belt" style="left:${off}px;top:0;width:${n*PITCH}px;height:136px">
- <svg width="${n*PITCH}" height="136">${Array.from({length:n},(_,i)=>bottle(i*PITCH+12,...look)).join('')}</svg></div></div>`}
-function flow(x,y,w,h){
- const v=h>w, len=(v?h:w)+80;
- return `<div class="pipe clip" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div class="move" data-run="${v?'down':'flow'}" style="${v?`left:4px;top:-40px;width:${w-8}px;height:${len}px;background:repeating-linear-gradient(#e8912d 0 26px,#9c5a12 26px 40px)`:`left:-40px;top:4px;height:${h-8}px;width:${len}px;background:repeating-linear-gradient(90deg,#e8912d 0 26px,#9c5a12 26px 40px)`}"></div></div>`}
-$('stage').innerHTML=`
- <div data-m="tank" style="left:50px;top:70px;width:210px;height:350px"><div class="lamp"></div><div class="ring"></div></div>
- <div class="leg" style="left:80px"></div><div class="leg" style="left:218px"></div>
- <div class="vessel"><div id="liquid"><div class="move" data-run="wave" style="left:-200px;top:0;width:600px;height:420px">
-   <svg width="600" height="420"><path d="M0 14${'q25 -20 50 0t50 0'.repeat(6)}V420H0z" fill="#e8912d"/></svg></div>
-   ${[30,80,120,160].map((x,i)=>`<div class="bubble move" data-run="bubble" data-delay="${i*700}" style="left:${x}px"></div>`).join('')}</div>
-  <div style="left:96px;top:0;width:8px;height:270px;background:#999"></div>
-  <div class="move" data-run="stir" style="left:40px;top:255px;width:120px;height:22px;border-radius:11px;background:#bbb"></div></div>
- ${flow(255,110,226,24)}${flow(457,110,24,64)}
- <div class="belt"><div class="move" data-run="belt" style="left:-${PITCH}px;top:0;width:1400px;height:26px;background:repeating-linear-gradient(90deg,#555 0 6px,#3a3a3a 6px ${PITCH/2}px)"></div></div>
- ${[330,560,790,1020,1250,1480].map(x=>`<svg class="roller move" data-run="roll" style="left:${x}px" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#666"/><path d="M11 1v20" stroke="#222" stroke-width="4"/></svg>`).join('')}
- ${strip(300,530)}${strip(530,830,1)}${strip(830,1320,1,1)}${strip(1320,1530,1,1,1)}
- ${machines.filter(m=>m.w).map(m=>`<div class="station" data-m="${m.id}" style="left:${m.x-m.w/2}px;width:${m.w}px"><div class="lamp"></div><div class="body"></div><div class="cap">${m.name}</div><div class="ring"></div></div>`).join('')}
- ${[-54,-18,18,54].map(d=>`<div style="left:${530+d-6}px;top:284px;width:12px;height:44px;background:#aaa;border-radius:0 0 6px 6px"></div>`).join('')}
- <div class="move" data-run="press" style="left:812px;top:284px;width:36px;height:46px;background:#aaa;border-radius:0 0 8px 8px"></div>
- <div class="move" data-run="scan" style="left:1018px;top:290px;width:124px;height:5px;background:#3ddc55"></div>
- <div class="move" data-run="roll" style="left:1294px;top:284px;width:52px;height:52px;border-radius:50%;border:12px solid #efefef;border-right-color:#338ced"></div>
- <div data-m="robot" style="left:1548px;top:70px;width:240px;height:430px"><div class="lamp"></div><div class="ring"></div></div>
- <div style="left:1570px;top:70px;width:180px;height:30px;background:#666;border-radius:6px"></div>
- <div class="arm move" data-run="arm1" style="left:1645px;top:92px;width:30px;height:170px;background:#d98a1f;border-radius:15px">
-  <div class="arm move" data-run="arm2" style="left:3px;top:150px;width:24px;height:130px;background:#efb052;border-radius:12px">
-   <div style="left:-13px;top:118px;width:50px;height:12px;background:#bbb"></div><div class="move" data-run="carry" style="left:-15px;top:130px;width:54px;height:44px;background:#b98a56;border:3px solid #7d5a33"></div></div></div>
- <div style="left:1675px;top:476px;width:112px;height:16px;background:#8a6a42"></div><div id="boxes" style="left:1675px;top:326px;width:112px;height:150px"></div>
- ${machines.map(m=>`<div class="tag" style="left:${m.x}px"><span class="dim">${m.name}</span><b class="num" data-tag="${m.id}"></b></div>`).join('')}`;
-const K={belt:[[{transform:'none'},{transform:`translateX(${PITCH}px)`}],500],
- flow:[[{transform:'none'},{transform:'translateX(40px)'}],500],down:[[{transform:'none'},{transform:'translateY(40px)'}],500],
- wave:[[{transform:'none'},{transform:'translateX(200px)'}],4000],
- bubble:[[{transform:'none',opacity:.9},{transform:'translateY(-330px)',opacity:0}],2800],
- stir:[[{transform:'scaleX(1)'},{transform:'scaleX(.1)'},{transform:'scaleX(1)'}],900],
- roll:[[{transform:'none'},{transform:'rotate(360deg)'}],1000],
- press:[[{transform:'none'},{transform:'translateY(16px)'},{transform:'none'}],500],
- scan:[[{transform:'none'},{transform:'translateY(165px)'},{transform:'none'}],1500],
- arm1:[[{transform:'rotate(28deg)'},{transform:'rotate(28deg)',offset:.12},{transform:'rotate(-24deg)',offset:.5},{transform:'rotate(-24deg)',offset:.62},{transform:'rotate(28deg)'}],6000],
- arm2:[[{transform:'rotate(-10deg)'},{transform:'rotate(-26deg)',offset:.12},{transform:'rotate(30deg)',offset:.5},{transform:'rotate(18deg)',offset:.62},{transform:'rotate(-10deg)'}],6000],
- carry:[[{opacity:0},{opacity:0,offset:.11},{opacity:1,offset:.12},{opacity:1,offset:.61},{opacity:0,offset:.62},{opacity:0}],6000],
- gear:[[{transform:'none'},{transform:'rotate(360deg)'}],4000]};
+ let o=''; const a=from.b[1]-PITCH-.1, n=Math.ceil((to.b[0]+.35-a)/PITCH);
+ for(let i=0;i<n*2;i++){const x=a+i*PITCH/2;o+=line([P(x,B0+.04,BZ),P(x,B1-.04,BZ)],'#3a4c66',2)}
+ for(let i=0;i<n;i++)o+=bottle(P(a+i*PITCH,(B0+B1)/2,BZ),...look);
+ return sheet(o,a-.2,a+n*PITCH,B0,B1,BZ+60,'move').replace('<svg','<svg data-run="belt"')}
+// 前面の窓。中を製品が流れて見える
+function glass({b:[x0,x1]},z0,z1,extra,...look){
+ const [x,y]=P(x0+.2,Y1,z1), w=(x1-x0-.4)*EX[0], step=PITCH*EX[0], n=Math.ceil(w/step)+2;
+ return `<div class="plane clip" style="left:${x}px;top:${y}px;width:${w}px;height:${z1-z0}px;transform:skewY(${Math.atan(EX[1]/EX[0])}rad)">
+  <svg class="move" data-run="window" style="left:${-step}px;top:0" width="${n*step}" height="${z1-z0}">${Array.from({length:n},(_,i)=>bottle([i*step+step/2,z1-z0-3],...look)).join('')}</svg>${extra}</div>`}
+// 屋根の上で回る円盤。床と同じ向きにゆがめた面の中で回す
+function disc(x,y,z,r,art,ms){
+ const [a,b]=P(x,y,z), u=100;
+ return `<div class="plane" style="left:${a}px;top:${b}px;width:0;height:0;transform:matrix(${[...EX,...EY].map(v=>v/u).join()},0,0)">
+  <svg class="move" data-run="spin" data-dur="${ms}" style="left:${-r*u}px;top:${-r*u}px" width="${2*r*u}" height="${2*r*u}" viewBox="-60 -60 120 120">${art}</svg></div>`}
+const carton=(x,y,z,k=1)=>box(x-.36*k,x+.36*k,y-.36*k,y+.36*k,z,z+26*k,'#d3a36b')+front(x-.05,x+.05,y+.36*k,z,z+26*k,'#8d6a3f')+roof(x-.05,x+.05,y-.36*k,y+.36*k,z+26*k,'#8d6a3f');
+const PALLET=[24,2.6];
+function pallet(n){
+ const o=[]; for(let i=0;i<n;i++){const l=i>>2;o.push(carton(PALLET[0]+(i%2?.38:-.38),PALLET[1]+(i%4>1?.38:-.38),10+l*26))}
+ return sheet(o.join(''),23.2,24.8,1.8,3.4,100)}
+
+function floor(){
+ const W=25.4,D=4.7; let o=front(0,W,D,-16,0,'#1d2b42')+side(W,0,D,-16,0,'#162236')+roof(0,W,0,D,0,'#1a2740');
+ for(let x=0;x<W;x++)for(let y=0;y<5;y++)if((x+y)%2)o+=roof(x,Math.min(W,x+1),y,Math.min(D,y+1),0,'#1f2e49');
+ o+=line([P(.3,4.2),P(W-.3,4.2)],'#2bc4dc88',3)+line([P(.3,.25),P(W-.3,.25)],'#2bc4dc44',2);
+ for(const x of [8,9,13.6,14.6,17.6,18.6])o+=shadow(x,x+.8,.4,1)+box(x,x+.8,.4,1,0,62,'#41546f')+front(x+.12,x+.68,1,38,52,'#1d8ea1')+front(x+.12,x+.3,1,10,16,'#35c78d');
+ for(const [x,n] of [[11,2],[16.1,3]]){o+=shadow(x,x+1,.4,1.2)+box(x,x+1,.4,1.2,0,7,'#8d6e4c');for(let i=0;i<n;i++)o+=box(x+.08,x+.92,.45,1.15,7+i*20,26+i*20,'#c9d6e4')}
+ // コンベヤー
+ o+=shadow(1,20,B0,B1); for(let x=2.5;x<21.5;x+=1)o+=box(x,x+.12,B0,B1,0,10,'#2c3b54');
+ o+=box(1,22.3,B0-.08,B1+.08,8,BZ-2,'#566a88')+roof(1,22.25,B0,B1,BZ-1,'#131c2b');
+ // パレットと、ロボットの台
+ o+=shadow(23.2,24.8,1.8,3.4)+box(23.2,24.8,1.8,3.4,0,10,'#8d6e4c')+robotBase();
+ return o}
+function tankArt(){
+ const [x,y]=machines[0].at; let o=shadow(x-.7,x+.7,y-.7,y+.7);
+ for(const [a,b] of [[-.55,-.3],[.5,-.4],[-.35,.55],[.55,.4]])o+=line([P(x+a,y+b,34),P(x+a,y+b,0)],'#7385a0',7);
+ return o+cylinder(x,y,.55,22,34,'#8fa0b6',.82)+cylinder(x,y,.82,34,58,'#dbe4ee')+cylinder(x,y,.83,58,64,CYAN)+cylinder(x,y,.82,64,140,'#dbe4ee')+cylinder(x,y,.82,140,154,'#c8d4e2',.4)+cylinder(x,y,.16,154,166,'#8fa0b6')}
+const route=[P(4.4,.8,112),P(6.6,.8,112),P(6.6,2.55,150),P(6.6,2.55,138)];
+const pipe=()=>line(route,'#6f819b',15)+line(route,'#a9b8ca',9);
+function robotBase(){const [x,y]=machines[5].at;return shadow(x-.6,x+.6,y-.6,y+.6)+cylinder(x,y,.62,0,14,'#41546f')+cylinder(x,y,.42,14,64,JUICE)+cylinder(x,y,.3,64,78,'#41546f')}
+// ロボットの腕: 手先の位置から 2 つの関節の角度を求める
+const SHOULDER=P(21.9,.8,84), L1=112, L2=104;
+function pose([x,y]){
+ const dx=x-SHOULDER[0], dy=y-SHOULDER[1], d=Math.min(L1+L2-1,Math.hypot(dx,dy)), c=Math.acos((d*d+L1*L1-L2*L2)/(2*d*L1)), base=Math.atan2(dy,dx);
+ const a=[base-c,base+c].sort((p,q)=>Math.sin(p)-Math.sin(q))[0], ex=SHOULDER[0]+L1*Math.cos(a), ey=SHOULDER[1]+L1*Math.sin(a);
+ return [a,Math.atan2(y-ey,x-ex)-a].map(v=>v*180/Math.PI)}
+function robotMoves(){
+ const up=([x,y],h)=>[x,y-h], pick=up(P(21.35,2.55,BZ+26),12), put=up(P(...PALLET,62),12), mid=[(pick[0]+put[0])/2,Math.min(pick[1],put[1])-70];
+ const steps=[[0,up(pick,50)],[.08,pick],[.16,pick],[.26,up(pick,50)],[.42,mid],[.54,up(put,40)],[.62,put],[.68,put],[.76,up(put,40)],[.88,mid],[1,up(pick,50)]];
+ let last=null; const ps=steps.map(([o,p])=>{let q=pose(p);if(last)q=q.map((v,i)=>v+360*Math.round((last[i]-v)/360));last=q;return [o,q]});
+ const f=g=>[ps.map(([offset,q])=>({offset,transform:`rotate(${g(q).toFixed(2)}deg)`})),6000];
+ return {arm1:f(q=>q[0]),arm2:f(q=>q[1]),wrist:f(q=>-q[0]-q[1]),carry:[[{opacity:0},{opacity:0,offset:.12},{opacity:1,offset:.13},{opacity:1,offset:.65},{opacity:0,offset:.66},{opacity:0}],6000],
+  wait:[[{opacity:0},{opacity:1,offset:.04},{opacity:1,offset:.12},{opacity:0,offset:.13},{opacity:0,offset:.9},{opacity:0}],6000]}}
+const limb=(l,w)=>`<svg width="1" height="1"><path d="M0 0H${l}" stroke="#a85f14" stroke-width="${w+5}" stroke-linecap="round"/><path d="M0-2H${l}" stroke="${JUICE}" stroke-width="${w}" stroke-linecap="round"/><circle r="${w*.42}" fill="#41546f"/></svg>`;
+const [cx0,cy0]=P(0,0,26), cartonArt=`<svg width="1" height="1"><g transform="translate(${-cx0} ${-cy0+12})">${carton(0,0,0)}</g></svg>`;
+const [wx,wy]=P(21.35,2.55,BZ+26);
+const robotArm=()=>`<div class="move" data-run="wait" style="left:${wx}px;top:${wy-12}px;width:0;height:0">${cartonArt}</div>
+ <div class="arm move" data-run="arm1" style="left:${SHOULDER[0]}px;top:${SHOULDER[1]}px">${limb(L1,24)}<div class="arm move" data-run="arm2" style="left:${L1}px;top:0">${limb(L2,18)}
+ <div class="arm move" data-run="wrist" style="left:${L2}px;top:0"><div class="move" data-run="carry" style="left:0;top:0;width:0;height:0">${cartonArt}</div><svg width="1" height="1"><path d="M-20 8v-6h40v6M0 0v4" stroke="#c8d4e2" stroke-width="7" fill="none"/><circle r="9" fill="#41546f"/></svg></div></div></div>`;
+// 設備の一覧に使う 1 台分の絵
+function picture(m){
+ const art=m.id==='tank'?tankArt():m.id==='robot'?robotBase()+robotStill():back(m)+cover(m)+(m.id==='filler'||m.id==='capper'||m.id==='inspector'?still(m):''), [x0,x1,y0,y1,z]=m.view||[m.b[0],m.b[1],Y0,Y1,m.b[2]+30];
+ return sheet(art,x0,x1,y0,y1,z,'pic').replace(/style="[^"]*" width="[^"]*" height="[^"]*"/,'')}
+const still=m=>[0,1,2].map(i=>bottle(P(m.b[0]+.5+i*(m.b[1]-m.b[0]-1)/2,Y1,32),1,m.id!=='filler',0,.85)).join('');
+function robotStill(){const [x,y]=SHOULDER,e=[x-46,y-92],w=[x+44,y-112];return `<path d="${path([[x,y],e,w],'')}" fill="none" stroke="#a85f14" stroke-width="27" stroke-linejoin="round" stroke-linecap="round"/><path d="${path([[x,y-2],[e[0],e[1]-2],[w[0],w[1]-2]],'')}" fill="none" stroke="${JUICE}" stroke-width="21" stroke-linejoin="round" stroke-linecap="round"/>`+[[x,y],e,w].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="#41546f"/>`).join('')+line([[w[0],w[1]],[w[0],w[1]+28],[w[0]-18,w[1]+28],[w[0]-18,w[1]+40]],'#c8d4e2',6)+line([[w[0],w[1]+28],[w[0]+18,w[1]+28],[w[0]+18,w[1]+40]],'#c8d4e2',6)}
+
+const byId=id=>machines.find(m=>m.id===id), [tx,ty]=P(3.7,.8+.8,138);
+const spot=m=>{const [x0,x1,y0,y1]=m.b?[m.b[0],m.b[1],Y0,Y1]:[m.at[0]-.8,m.at[0]+.8,m.at[1]-.7,m.at[1]+.8];
+ return `<div data-m="${m.id}" style="left:0;top:0">${sheet(poly([P(x0-.25,y0-.25),P(x1+.25,y0-.25),P(x1+.25,y1+.25),P(x0-.25,y1+.25)],'currentColor'),x0,x1,y0,y1,0,'ring')}</div>`};
+const mark=m=>{const [x,y,z]=m.at||[(m.b[0]+m.b[1])/2,(Y0+Y1)/2,m.b[2]+m.up], [a,b]=P(x,y,z+8), [c,d]=m.b?P(m.b[1]-.18,Y0+.25,m.b[2]+6):P(m.at[0]+(m.id==='tank'?0:.95),m.at[1],m.id==='tank'?166:0);
+ return `<div data-m="${m.id}" style="left:${c}px;top:${d}px"><div class="lamp"></div></div><div class="tag" data-m="${m.id}" style="left:${a+(m.dx||0)}px;top:${m.id==='tank'?b-18:b}px"><span>${m.name}</span><b class="num" data-tag="${m.id}"></b></div>`};
+$('stage').innerHTML=`<svg width="1750" height="625">${floor()}</svg>${machines.map(spot).join('')}
+ <svg width="1750" height="625">${tankArt()}${tunnels.map(back).join('')}${robotBase()}</svg>
+ <div class="clip" style="left:${tx-13}px;top:${ty}px;width:26px;height:92px;border-radius:9px;border:3px solid #6b7b92;background:#0b1a2a"><div id="liquid">${[4,11].map((x,i)=>`<div class="bubble move" data-run="bubble" data-delay="${i*1400}" style="left:${x}px"></div>`).join('')}</div></div>
+ ${strip(IN,byId('filler'))}${strip(byId('filler'),byId('capper'),1)}${strip(byId('capper'),byId('inspector'),1,1)}${strip(byId('inspector'),byId('labeler'),1,1)}${strip(byId('labeler'),PACK,1,1,1)}
+ ${tunnels.map(m=>sheet(cover(m),m.b[0],m.b[1],Y0,Y1,m.b[2]+50)).join('')}
+ ${glass(byId('filler'),28,92,'',1)}${glass(byId('capper'),28,82,'',1,1)}${glass(byId('inspector'),28,80,'<div class="move" data-run="scan" style="left:4px;top:0;width:6px;height:100%;background:#4dff9d"></div>',1,1)}
+ ${disc(6.6,2.55,136,.6,'<circle r="58" fill="#c8d4e2"/>'+[0,60,120,180,240,300].map(a=>`<circle r="9" cx="40" transform="rotate(${a})" fill="#2bc4dc"/>`).join(''),6000)}
+ ${disc(16.7,2.55,132,.58,'<circle r="58" fill="#f4f8fc"/><circle r="40" fill="none" stroke="#2bc4dc" stroke-width="6" stroke-dasharray="60 24"/><circle r="16" fill="#8d6a3f"/>',4000)}
+ <svg width="1" height="1">${pipe()}</svg>${[0,1,2].map(i=>`<div class="drop move" data-run="drop" data-delay="${i*800}" style="left:${route[0][0]}px;top:${route[0][1]}px"></div>`).join('')}
+ <div id="boxes"></div>${robotArm()}${machines.map(mark).join('')}`;
+const K={belt:[[{transform:'none'},{transform:`translate(${PITCH*EX[0]}px,${PITCH*EX[1]}px)`}],500],
+ window:[[{transform:'none'},{transform:`translateX(${PITCH*EX[0]}px)`}],500],
+ drop:[route.map(([x,y],i)=>({transform:`translate(${x-route[0][0]}px,${y-route[0][1]}px)`,opacity:i&&i<route.length-1?1:0})),2400],
+ bubble:[[{transform:'none',opacity:.9},{transform:'translateY(-86px)',opacity:0}],2800],
+ spin:[[{transform:'none'},{transform:'rotate(360deg)'}],3000],
+ press:[[{transform:'none'},{transform:'translateY(12px)'},{transform:'none'}],500],
+ scan:[[{transform:'none'},{transform:'translateX(74px)'},{transform:'none'}],1500],
+ ...robotMoves()};
 let anims=[];
 function animate(root){
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  for(const el of root.querySelectorAll('[data-run]')){
   const [frames,duration]=K[el.dataset.run], a=el.animate(frames,{duration:+el.dataset.dur||duration,iterations:Infinity,delay:-(el.dataset.delay||0)});
-  a.pause(); anims.push({a,page:el.closest('.page').id,free:['wave','bubble'].includes(el.dataset.run)});
+  a.pause(); anims.push({a,page:el.closest('.page').id,free:el.dataset.run==='bubble'});
  }}
 // 見えない画面の動きは止め、見える画面はライン速度に合わせる
 function pace(){
@@ -266,13 +358,12 @@ function pace(){
   if(x.r===r)continue; x.r=r;
   if(r){x.a.playbackRate=r;x.a.play()}else x.a.pause();
  }}
-function fit(){const v=$('view'),k=Math.min(v.clientWidth/1800,v.clientHeight/640);
- $('stage').style.transform=`translate(${(v.clientWidth-1800*k)/2}px,${(v.clientHeight-640*k)/2}px) scale(${k})`}
+function fit(){const v=$('view'),k=Math.min(v.clientWidth/1750,v.clientHeight/625);
+ $('stage').style.transform=`translate(${(v.clientWidth-1750*k)/2}px,${(v.clientHeight-625*k)/2}px) scale(${k})`}
 
 /* ---- 設備 ---- */
-const teeth=Array.from({length:10},(_,i)=>`<rect x="44" y="2" width="12" height="18" rx="2" transform="rotate(${i*36} 50 50)"/>`).join('');
 $('machines').innerHTML=machines.map(m=>`<div class="panel machine" data-m="${m.id}"><div class="ring"></div>
- <svg class="gear move" data-run="gear" data-dur="${m.id==='tank'?9000:m.w?3000:6000}" viewBox="0 0 100 100" fill="#6d6d6d">${teeth}<circle cx="50" cy="50" r="36"/><circle cx="50" cy="50" r="14" fill="var(--surface)"/><circle cx="50" cy="26" r="5" fill="var(--series)"/></svg>
+ ${picture(m)}
  <div><h2>${m.name}</h2><div class="state" data-state="${m.id}"></div><dl class="num" data-rows="${m.id}"></dl></div>
  <div class="meter"><i data-load="${m.id}"></i></div></div>`).join('');
 
@@ -296,7 +387,7 @@ let drawnTick=0;
 function trends(){
  const rem=parseFloat(getComputedStyle(document.documentElement).fontSize), fresh=s.tick!==drawnTick; drawnTick=s.tick;
  for(const c of charts){
-  const h=s.history[c.k], v=h[h.length-1]; $('now-'+c.k).textContent=v.toFixed(c.d);
+  const h=s.history[c.k], v=h[h.length-1]; text($('now-'+c.k),v.toFixed(c.d));
   const el=$('plot-'+c.k), W=el.clientWidth, H=el.clientHeight, L=2.8*rem, R=5*rem, T=.6*rem, B=1.6*rem, pw=W-L-R, ph=H-T-B;
   if(pw<=0||ph<=0)continue;
   const y=v=>ph*(c.max-Math.min(c.max,Math.max(c.min,v)))/(c.max-c.min);
@@ -347,7 +438,7 @@ function alarms(){
  for(const m of machines){
   const a=s.alarms.find(a=>a.machine===m.id), k=a?a.level:s.speed<5?'stop':'good';
   for(const el of $$(`[data-m=${m.id}]`)){el.classList.toggle('warning',k==='warning');el.classList.toggle('critical',k==='critical');
-   const l=el.querySelector('.lamp'); if(l)l.className='lamp '+k}
+   const l=el.querySelector('.lamp'); if(l&&l.className!=='lamp '+k)l.className='lamp '+k;el.classList.toggle('stop',k==='stop')}
   html(document.querySelector(`[data-state=${m.id}]`),icon(k)+label[k]);
  }
  const fresh=s.alarms.filter(a=>!seen.has(a.id+a.t)); fresh.forEach(a=>seen.add(a.id+a.t));
@@ -360,7 +451,10 @@ function alarms(){
 const pages=$$('.page'), tourPages=pages.filter(p=>p.id!=='control').map(p=>p.id);
 let page='', started=0, touched=-Infinity, manual=false;
 const holding=()=>manual||performance.now()-touched<HOLD_MS;
-$('nav').innerHTML=pages.map(p=>`<button data-go="${p.id}">${p.dataset.name}</button>`).join('');
+const navIcons={line:'<path d="M3 21V10l6 4v-4l6 4V4h6v17zM7 17h2M13 17h2"/>',trend:'<path d="M3 3v18h18M7 15l4-5 4 3 5-7"/>',
+ machines:'<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>',output:'<path d="M4 21V11h4v10M10 21V4h4v17M16 21v-7h4v7"/>',
+ alarm:'<path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 22h4"/>',control:'<path d="M12 3v9M6.5 6.500a8 8 0 1011 0"/>'};
+$('nav').innerHTML=pages.map(p=>`<button data-go="${p.id}"><svg viewBox="0 0 24 24">${navIcons[p.id]}</svg>${p.dataset.name}</button>`).join('');
 function go(id){
  started=performance.now(); if(id===page)return;
  const to=pages.findIndex(p=>p.id===id); page=id;
@@ -382,33 +476,33 @@ function tour(){
 /* ---- 全体 ---- */
 function render(){
  const top=s?.alarms[0], [k,t]=!online?['warning','サーバーと切断中(再接続しています)']:top?[top.level,'アラーム '+s.alarms.length+' 件']:s.running?['good','運転中']:['stop','停止中'];
- html($('status'),icon(k)+`<span>${t}</span>`);
+ html($('status'),`<span>${t}</span>`);if($('status').k!==k){$('status').k=k;$('status').className='state pill '+k}
  pace(); if(!s)return;
  alarms();
  if(page==='line'){
-  $$('[data-v]').forEach(el=>{const v=s[el.dataset.v];el.textContent=['temp','power'].includes(el.dataset.v)?v.toFixed(1):v.toLocaleString()});
-  for(const m of machines)document.querySelector(`[data-tag=${m.id}]`).textContent=m.rows(s)[0][1];
-  $('liquid').style.transform=`translateY(${340*(1-s.level/100)}px)`;
+  $$('[data-v]').forEach(el=>{const v=s[el.dataset.v];text(el,['temp','power'].includes(el.dataset.v)?v.toFixed(1):v.toLocaleString())});
+  for(const m of machines)text(document.querySelector(`[data-tag=${m.id}]`),m.rows(s)[0][1]);
+  css($('liquid'),'transform',`translateY(${100-s.level}%)`);
   const n=Math.floor(s.count/12)%9;
-  html($('boxes'),Array.from({length:n},(_,i)=>`<div style="left:${i%2*56}px;top:${106-(i>>1)*36}px;width:54px;height:34px;background:#b98a56;border:3px solid #7d5a33"></div>`).join(''));
+  if($('boxes').n!==n){$('boxes').n=n;$('boxes').innerHTML=pallet(n)}
  }else if(page==='trend')trends();
  else if(page==='output')output();
  else if(page==='machines')for(const m of machines){
   html(document.querySelector(`[data-rows=${m.id}]`),m.rows(s).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join(''));
   document.querySelector(`[data-load=${m.id}]`).style.transform=`scaleX(${Math.min(1,m.load(s))})`;
  }
- $('news').textContent=`${hms(s.events[0].t)} ${s.events[0].text}`;
+ text($('news'),`${hms(s.events[0].t)} ${s.events[0].text}`);
  $('start').disabled=!online||s.running; $('stop').disabled=!online||!s.running;
- $('auto').textContent=s.auto?'アラームの自動発生を止める':'アラームの自動発生を始める';
- $('fault').textContent=s.fault?'過熱の模擬を解除する':'過熱を模擬する(解除するまで続く)';
- $('sound').textContent=sound?'アラーム音を消す':'アラーム音を出す';
+ text($('auto'),s.auto?'アラームの自動発生を止める':'アラームの自動発生を始める');
+ text($('fault'),s.fault?'過熱の模擬を解除する':'過熱を模擬する(解除するまで続く)');
+ text($('sound'),sound?'アラーム音を消す':'アラーム音を出す');
 }
 async function send(body){
  try{const r=await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); if(!r.ok)throw 0; $('msg').textContent=''; return true}
  catch{$('msg').textContent='送信できませんでした。もう一度操作してください。'; return false}
 }
 $('triggers').innerHTML=[['tank_hot','タンク過熱(異常)'],['filler_low','充填圧力の低下(注意)'],['capper_torque','キャップのトルク(注意)'],['inspect_ng','不良品の連続(注意)'],['label_empty','ラベル残りわずか(注意)'],['robot_stop','ロボット非常停止(異常、ライン停止)']].map(([k,t])=>`<button data-trigger="${k}">${t}</button>`).join('');
-$('nav').onclick=e=>{const id=e.target.dataset.go;if(id)go(id)};
+$('nav').onclick=e=>{const id=e.target.closest('button')?.dataset.go;if(id)go(id)};
 $('triggers').onclick=async e=>{const k=e.target.dataset.trigger;if(k&&await send({trigger:k})){touched=-Infinity;go('line')}};
 $('start').onclick=()=>send({running:true}); $('stop').onclick=()=>send({running:false});
 $('fault').onclick=()=>send({fault:!s.fault}); $('auto').onclick=()=>send({auto:!s.auto}); $('ack').onclick=()=>send({ack:true});
