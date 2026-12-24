@@ -190,6 +190,8 @@ SD カードの Pi 4 で、電源投入から HMI の表示まで約 31 秒で�
 - cloud-init を止める（初回設定が済んだ後）: `sudo touch /etc/cloud/cloud-init.disabled`
 - カメラと DSI ディスプレイを使わない場合: `/boot/firmware/config.txt` の `camera_auto_detect` と `display_auto_detect` を `0` にする
 
+initramfs やブートローダーの設定でさらに縮める実験の記録は [docs/boot-time](docs/boot-time/README.md) にあります（約 3 秒短縮。更新の手間が増えるため未採用）。
+
 ### SD カードを読み取り専用にする
 
 電源をいきなり切っても SD カードの中身が壊れにくくなります。変更はすべてメモリに置かれ、再起動で元に戻ります。設定と動作確認がすべて済んでから有効にします。
@@ -253,5 +255,6 @@ sudo miharashi-readonly enable      # 問題なければ、次の起動から読
 | `scripts/pi/` | Pi 4 向けのクロスビルドと deb の作成 |
 | `packaging/` | systemd ユニット、設定の初期値、deb のスクリプト |
 | `demo/` | デモ HMI（飲料の充填ラインの模擬）。画面の自動切り替え、アニメーション、アラームの自動発生つき（認証なし。テスト専用） |
+| `docs/` | 実験の記録 |
 | `tests/` | 単体テストと、ヘッドレスの WebKit を使うキーパッド・制限・復旧・管理 API のテスト（GLib の GTest） |
 | `third_party/` | 取り込んだライブラリ（TOML パーサ tomlc17） |
